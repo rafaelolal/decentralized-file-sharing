@@ -17,13 +17,37 @@ Chord protocol implementation
 
 ##### File Storage
 
-Upload file with a filename, a course id, and a tag
-If we want to search by course id and tags, we need course_id_tag as keys
+Upload file with
+    * a filename
+    * a course id
+    * and a tag
+Have replicas
+Have chunks (not implemented yet)
+
+To search by course_id and tags
+    * Need to hash course_id_tag
+
+First
+    * Find ID (node) for course_id_tag
+    * Store in its memory
+        * `{course_id_tag_key: [filename, ...]}`
+
+Second
+    * Generate replica file names
+    * filename_1, filename_2
+
+Third
+    * See which id is responsible for each replica
+    * Store in its memory
+        * `{filename_key: local_file_path}` 
+    * Store locally
+        * `stored_file_filename_key`
 
 So, first thing, see which ID is responsible for course_id_tag
 Store in its memory
-    `{course_id_tag_key: [filename1, file_name2]}`
+    
 
+Second, check which node is responsible for replicas
 Then, check which node is responsible for `filename`
 Store in its memory
     `{filename_key: local_file_path}`
