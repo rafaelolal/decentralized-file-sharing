@@ -5,15 +5,19 @@
 # This way, if we decide to change the chord implementation in the future, we only need to change this adapter file
 
 import threading
+
 from chord_protocol.Node_DHT import Node as NodeImplementation
 
+
 class NodeAdapter:
-    def __init__(self, ip, port, node_cls = NodeImplementation):
+    def __init__(self, ip, port, node_cls=NodeImplementation):
         self.node = node_cls(ip, port)
 
-    def start(self, contact_ip = None, contact_port = None):
+    def start(self, contact_ip=None, contact_port=None):
         if bool(contact_ip) != bool(contact_port):
-            raise ValueError("Both contact_ip and contact_port must be provided together")
+            raise ValueError(
+                "Both contact_ip and contact_port must be provided together"
+            )
 
         # First node, create new ring
         if not contact_ip and not contact_port:
@@ -38,4 +42,4 @@ class NodeAdapter:
         return ip, int(port)
 
     def hash(self, key: str) -> int:
-        return self.node.hash_function(key)
+        return self.node.hash(key)

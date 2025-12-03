@@ -18,8 +18,11 @@ class DataStore:
         self.store[key] = value
 
     def __getitem__(self, key: str) -> Any:
-        return self.store[key]
+        return self.store.get(key, None)
 
     def __delitem__(self, key: str) -> None:
         if key in self.store:
             del self.store[key]
+
+
+# upload requirements.txt c1 t1
