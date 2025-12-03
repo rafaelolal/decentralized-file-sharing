@@ -15,6 +15,24 @@ Chord protocol implementation
 * Do not have to use most of the stuff implemented here
 * May have to do some minor editing/refactoring to decouple existing fucntionality
 
+##### File Storage
+Upload file with a filename, a course id, and a tag
+If we want to search by course id and tags, we need course_id_tag as keys
+
+So, first thing, see which ID is responsible for course_id_tag
+Store in its memory
+    `{course_id_tag_key: [filename1, file_name2]}`
+
+Then, check which node is responsible for `filename`
+Store in its memory
+    `{filename_key: local_file_path}`
+
+And store in the disk the file with a custom local_file_path
+
+
+
+
+
 ##### Chord Protocol Functions
 
 The `chord_adapter` file only has to interact with the below low level implementations of the chord protocol provided by the code we found online.
