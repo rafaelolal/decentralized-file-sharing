@@ -1,4 +1,6 @@
 import os
+from typing import Any
+
 
 class DataStore:
     def __init__(self):
@@ -11,14 +13,13 @@ class DataStore:
             if filename.startswith("stored_file_"):
                 key = int(filename.split("_")[-1])
                 self.store[key] = filename
-            
 
-    def put(self, key: str, data: bytes):
-        self.store[key] = data
+    def __setitem__(self, key: str, value: Any):
+        self.store[key] = value
 
-    def delete(self, key: str):
+    def __getitem__(self, key: str) -> Any:
+        return self.store[key]
+
+    def __delitem__(self, key: str) -> None:
         if key in self.store:
             del self.store[key]
-
-    def get(self, key: str) -> bytes:
-        return self.store.get(key, None)

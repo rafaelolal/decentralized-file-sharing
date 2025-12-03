@@ -1,5 +1,3 @@
-import threading
-
 from fastapi import FastAPI
 
 from chord_adapter import NodeAdapter
@@ -10,6 +8,8 @@ from .data_store import DataStore
 app = FastAPI()
 node = None
 data_store = DataStore()
+
+# Application port range
 SERVER_PORT_OFFSET = 1000
 MIN_PORT = 49152
 MAX_PORT = 65535 - SERVER_PORT_OFFSET
@@ -42,6 +42,11 @@ def upload_file(file_path: str, course_id: str = None, tag: str = None):
     if node is None:
         return {"error": "Node not initialized. Please create or join a node first."}
 
+    if course_id is not None and tag is not None:
+        course_id_tag = f"{course_id}_{tag}"
+        key = node.hash(course_id_tag)
+        successor = node.search(key)
+
     key = node.hash(file_path)
     successor = node.search(key)
 
@@ -70,6 +75,12 @@ def upload_file(file_path: str, course_id: str = None, tag: str = None):
         "successor_ip": successor[0],
         "successor_port": successor[1]
     }
+
+@app.get("/put_key")
+def put_key(key: int, value: str):
+    global data_store
+    data_store[key] = value
+    return {"message": f"Key {key} stored with value '{value}'."}
 
 @app.post("/store")
 def store_file(key: int, file: bytes = None):
