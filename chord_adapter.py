@@ -5,6 +5,7 @@
 # This way, if we decide to change the chord implementation in the future, we only need to change this adapter file
 
 import threading
+from typing import Optional
 
 from chord_protocol.Node_DHT import Node as NodeImplementation
 
@@ -33,7 +34,7 @@ class NodeAdapter:
         thread.daemon = True
         thread.start()
 
-    def search(self, key) -> tuple[str, int] | None:
+    def search(self, key) -> Optional[tuple[str, int]]:
         ip_port = self.node.find_successor(key)
         if ip_port == "None":
             return None

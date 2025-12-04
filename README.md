@@ -34,7 +34,7 @@ First
 
 Second
     * Generate replica file names
-    * filename_1, filename_2
+    * filename_1, filename_2, ....
 
 Third
     * See which id is responsible for each replica
@@ -42,21 +42,6 @@ Third
         * `{filename_key: local_file_path}` 
     * Store locally
         * `stored_file_filename_key`
-
-So, first thing, see which ID is responsible for course_id_tag
-Store in its memory
-    
-
-Second, check which node is responsible for replicas
-Then, check which node is responsible for `filename`
-Store in its memory
-    `{filename_key: local_file_path}`
-
-And store in the disk the file with a custom local_file_path
-
-
-
-
 
 ##### Chord Protocol Functions
 

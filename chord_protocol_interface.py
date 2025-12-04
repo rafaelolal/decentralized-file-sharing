@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 import requests
@@ -53,6 +54,8 @@ def upload_file(file_path: str, course_id: str = None, tag: str = None):
             "error": "Node not initialized. Please create or join a node first."
         }
 
+    # Step 1: Store course_id and tag mapping if provided
+
     file_path = Path(file_path)
     file_name = file_path.name
     print("my file path:", file_path)
@@ -69,19 +72,42 @@ def upload_file(file_path: str, course_id: str = None, tag: str = None):
             }
 
         ip, port = successor
-        server_port = port + SERVER_PORT_OFFSET
-        url = f"http://{ip}:{server_port}/append_key"
-        data = {"key": key, "value": file_name}
-        print("my data in upload_file:", data)
-        try:
-            resp = requests.get(url, params=data)
-            resp.raise_for_status()
+        print(
+            "my ip and port in upload_file:",
+            ip,
+            type(ip),
+            port,
+            type(port),
+            node.node.ip,
+            type(node.node.ip),
+            node.node.port,
+            type(node.node.port),
+        )
+        if ip == node.node.ip and port == node.node.port:
+            append_key(key, file_name)
 
-        except requests.RequestException as e:
-            return {
-                "error": f"Failed to store key-value pair at {ip}:{server_port}",
-                "details": str(e),
-            }
+        else:
+            server_port = port + SERVER_PORT_OFFSET
+            url = f"http://{ip}:{server_port}/append_key"
+            data = {"key": key, "value": file_name}
+            print("my data in upload_file:", data)
+            try:
+                resp = requests.get(url, params=data, timeout=10)
+                resp.raise_for_status()
+                print("my resp in upload_file:", resp.json())
+
+            except requests.RequestException as e:
+                print("my exception e in upload_file:", e)
+                return {
+                    "error": f"Failed to store key-value pair at {ip}:{server_port}",
+                    "details": str(e),
+                }
+
+    ##########
+
+    # Step 2 and 3
+    # 2. Generate replicas and find successors
+    # 3. Send file to successors
 
     for i in range(REPLICA_COUNT):
         print("my for replica i:", i)
@@ -104,6 +130,12 @@ def upload_file(file_path: str, course_id: str = None, tag: str = None):
         url = f"http://{ip}:{server_port}/store"
         try:
             with open(file_path, "rb") as fh:
+                print("my file opened:", fh)
+
+                if ip == node.node.ip and port == node.node.port:
+                    store_file(key, fh)
+                    continue
+
                 resp = requests.post(
                     url,
                     data={"key": key},
@@ -117,6 +149,7 @@ def upload_file(file_path: str, course_id: str = None, tag: str = None):
                     timeout=10,
                 )
                 resp.raise_for_status()
+
         except requests.RequestException as e:
             return {
                 "error": f"Failed to send file {file_name} to {ip}:{server_port}",
@@ -133,12 +166,16 @@ def upload_file(file_path: str, course_id: str = None, tag: str = None):
 
 @app.get("/append_key")
 def append_key(key: int, value: str):
+    print("my key and value in append_key:", key, value)
     global data_store
     if key in data_store:
         data_store[key].append(value)
 
     else:
         data_store[key] = [value]
+
+    print("my data_store in append_key:", data_store)
+    print("my store store", data_store.store)
 
     return {"message": f"Key {key} updated with appended value '{value}'."}
 
@@ -152,10 +189,12 @@ def put_key(key: int, value: str):
 
 @app.post("/store")
 def store_file(key: int, file: UploadFile = File(...)):
+    print("my storing file with key:", key)
     file_path = os.path.join(STORAGE_DIR, f"stored_file_{key}")
     try:
         with open(file_path, "wb") as fh:
-            fh.write(file.file.read())
+            print("my file in store file", file)
+            fh.write(file.read())
     except IOError as e:
         return {"error": f"Failed to store file: {str(e)}"}
 
