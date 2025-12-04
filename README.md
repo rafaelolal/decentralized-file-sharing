@@ -87,3 +87,42 @@ A utility function to generate a hash ID for a given string. Your application la
 2. Activate the venv: `source .venv/bin/activate`
 3. Install dependencies: `pip install -r requirements.txt`
 4. Run...
+
+
+
+
+##### Execution Instructions
+
+1.  **Compile Java:**
+    Ensure `OpenChordBridge.java` is compiled and the `.class` file is available.
+    ```bash
+    javac -cp "dist/open-chord.jar:lib/log4j.jar:config" OpenChordBridge.java
+    ```
+
+2.  **Run Python Servers:**
+    Open multiple terminals.
+    
+    *Terminal 1 (Node A):*
+    ```bash
+    uvicorn chord_protocol_interface:app --host 0.0.0.0 --port 51000
+    ```
+    
+    *Terminal 2 (Node B):*
+    ```bash
+    uvicorn chord_protocol_interface:app --host 0.0.0.0 --port 51001
+    ```
+
+3.  **Run Client:**
+    *Terminal 3:*
+    ```bash
+    # Create Node A (Port 50000)
+    python client.py 50000
+    >>> create 127.0.0.1 50000
+    
+    # In a new client session or different terminal for Node B (Port 50001)
+    python client.py 50001
+    >>> join 127.0.0.1 50001 127.0.0.1 50000
+    
+    # Upload file
+    >>> upload my_document.pdf
+    ```
