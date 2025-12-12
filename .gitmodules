@@ -1,3 +1,0 @@
-[submodule "chord_protocol"]
-	path = chord_protocol
-	url = https://github.com/bowdoin-dsys/chord_protocol.git

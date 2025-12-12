@@ -1,81 +1,48 @@
-import io
+from time import sleep
 
-import requests
+from src.adapter import ChordAdapter
 
+node = ChordAdapter("127.0.0.1", 50000)
+node.start()
 
-def call_store_api(
-    key: int,
-    file_path: str,
-    file_content: bytes,
-    content_type: str = "application/octet-stream",
-):
-    # Assuming the FastAPI server is running on localhost:8000
-    api_url = f"http://127.0.0.1:51000/store"
+node2 = ChordAdapter("127.0.0.1", 50001)
+node2.start("127.0.0.1", 50000)
 
-    # The 'key' will be sent as a query parameter
-    params = {"key": key}
+print(node.insert_data("test_key", "test_value"))
+print(node.insert_data("test_key", "test_value_2"))
+print("test_key retrieve", node2.retrieve_data("test_key"))
 
-    # The file will be sent as multipart/form-data
-    # The dictionary key 'file' must match the FastAPI parameter name
-    files = {"file": (file_path, io.BytesIO(file_content), content_type)}
+print(node.find_successor("test_key"))
+print(node2.find_successor("test_key"))
 
-    try:
-        response = requests.post(api_url, params=params, files=files)
+# print(node.remove_data("test_key", "test_value"))
+# print(node2.retrieve_data("test_key"))
 
-        # Raise an exception for bad status codes (4xx or 5xx)
-        response.raise_for_status()
+print("leaving node1")
+print(node.leave_network())
 
-        print("API Call Successful!")
-        print("Response JSON:", response.json())
+node3 = ChordAdapter("127.0.0.1", 50002)
+node3.start("127.0.0.1", 50001)
 
-    except requests.exceptions.RequestException as e:
-        print(f"An error occurred: {e}")
+sleep(4)
 
+print("leaving node2")
+node2.leave_network()
 
-def call_append_key(key: int, value: str):
-    api_url = "http://127.0.0.1:51000/append_key"
-    params = {"key": key, "value": value}
+sleep(4)
 
-    try:
-        response = requests.get(api_url, params=params)
-        response.raise_for_status()
-        print("Append API Call Successful!")
-        print("Response JSON:", response.json())
-
-    except requests.exceptions.RequestException as e:
-        print(f"An error occurred: {e}")
+node2.leave_network()
 
 
-def call_upload_api(file_path: str, course_id: str = None, tag: str = None):
-    api_url = "http://127.0.0.1:51000/upload"
-    params = {"file_path": file_path}
-    if course_id is not None:
-        params["course_id"] = course_id
-    if tag is not None:
-        params["tag"] = tag
+print(node3.retrieve_data("test_key"))
 
-    try:
-        response = requests.get(api_url, params=params, timeout=10)
-        response.raise_for_status()
-        print("Upload API Call Successful!")
-        print("Response JSON:", response.json())
+print(node3.find_successor("test_key"))
 
-    except requests.exceptions.RequestException as e:
-        print(f"An error occurred: {e}")
+node4 = ChordAdapter("127.0.0.1 ", 50003)
+node4.start("127.0.0.1", 50002)
 
+node4.leave_network()
+print("leaving node3")
+node3.leave_network()
 
-# Example append_key call
-call_append_key(1234, "additional_value")
-
-call_upload_api("requirements.txt", course_id="CS101", tag="lecture_notes")
-
-# if __name__ == "__main__":
-#     # Example usage:
-#     test_key = 123
-#     test_file_name = "my_test_file.txt"
-#     test_file_content = b"This is a sample file content for testing the API."
-#     test_content_type = "text/plain"
-
-#     call_store_api(
-#         test_key, test_file_name, test_file_content, test_content_type
-#     )
+sleep(5)
