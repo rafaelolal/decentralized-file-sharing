@@ -1,4 +1,5 @@
 import os
+import socket
 from pathlib import Path
 from time import time
 
@@ -14,7 +15,8 @@ chord = None
 data_store = DataStore()
 server_port = None
 # Allow user to start the server in their local network or some diff ip?
-chord_ip = "127.0.0.1"  # requests.get("https://api.ipify.org").text
+chord_ip = socket.gethostbyname(socket.gethostname())
+# public_ip = requests.get("https://api.ipify.org").text
 
 # Configuration
 STORAGE_DIR = "storage"
