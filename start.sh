@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 client_port=$1
-server_port=$((client_port + 1000))
+server_port=$((client_port + 100))
 
 # Function to clean up background processes on exit
 cleanup() {

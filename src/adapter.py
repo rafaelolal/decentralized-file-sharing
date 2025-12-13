@@ -7,8 +7,8 @@ from typing import Optional
 
 import requests
 
-CHORD_PORT_OFFSET = 1000
-BRIDGE_PORT_OFFSET = 2000
+CHORD_PORT_OFFSET = 100
+BRIDGE_PORT_OFFSET = 200
 # TODO: Let the user configure the Java binary path if needed or set it in env or set it automatically
 JAVA_BIN = "java"
 CWD = Path.cwd()

@@ -2,8 +2,8 @@ On Ports
 
 User inputs the first port: x
 This port is used by the client to start the app server
-Then the app sends x + 1000 to the Adapter to start the DHT
-Then the adapter starts the bridge with x + 1000 + 1000
+Then the app sends x + 100 to the Adapter to start the DHT
+Then the adapter starts the bridge with x + 100 + 100
 
 
 ## Dev Setup

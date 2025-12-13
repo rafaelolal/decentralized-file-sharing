@@ -6,11 +6,11 @@ from time import sleep
 
 import requests
 
-DEFAULT_PORT = 50000
-PORT_OFFSET = 1000
-MIN_PORT = 49152
+DEFAULT_PORT = 8123
+PORT_OFFSET = 100
+MIN_PORT = 8000
 # -2* because we need space for two other services beyond the API server itself
-MAX_PORT = 65535 - 2 * PORT_OFFSET
+MAX_PORT = 9000 - 2 * PORT_OFFSET
 
 server_process = None
 server_port = DEFAULT_PORT

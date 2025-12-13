@@ -23,7 +23,7 @@ STORAGE_DIR = "storage"
 os.makedirs(STORAGE_DIR, exist_ok=True)
 
 # Other
-CHORD_PORT_OFFSET = 1000
+CHORD_PORT_OFFSET = 100
 
 
 @app.get("/create")
