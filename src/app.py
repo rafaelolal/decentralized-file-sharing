@@ -1,5 +1,8 @@
+import argparse
 import os
 import socket
+import sys
+import threading
 from pathlib import Path
 from time import time
 
@@ -10,13 +13,31 @@ from fastapi.responses import FileResponse
 from .adapter import ChordAdapter
 from .data_store import DataStore
 
+parser = argparse.ArgumentParser()
+parser.add_argument(
+    "--mode", choices=["local", "network"], help="Set the network mode"
+)
+parser.add_argument(
+    "--timeout", type=int, default=300, help="Set the app timeout in seconds"
+)
+args, _ = parser.parse_known_args()
+
+timeout = args.timeout
+print(f"App configured to self-destruct in {timeout} seconds")
+threading.Timer(timeout, os.kill, args=[os.getpid(), 9]).start()
+
+chord_ip = requests.get("https://api.ipify.org").text
+if args.mode == "local":
+    chord_ip = "127.0.0.1"
+elif args.mode == "network":
+    chord_ip = socket.gethostbyname(socket.gethostname())
+
+
 app = FastAPI()
 chord = None
 data_store = DataStore()
 server_port = None
-# Allow user to start the server in their local network or some diff ip?
-# chord_ip = socket.gethostbyname(socket.gethostname())
-chord_ip = requests.get("https://api.ipify.org").text
+
 
 # Configuration
 STORAGE_DIR = "storage"
@@ -105,6 +126,11 @@ def upload_file(file_path: str, course_id: str = None, tag: str = None):
                     f"http://{remote_storage_url}/store",
                     files={"file": (replica_name, f)},
                 )
+                if response.status_code != 200:
+                    raise HTTPException(
+                        status_code=500,
+                        detail=f"Failed to store file on remote node: {response.text}",
+                    )
 
     return (
         f"File {only_filename} uploaded and indexed in DHT with key {meta_key}"
@@ -128,7 +154,7 @@ def store_file(file: UploadFile = File(...)):
     # Index file in DHT
     data_store[file.filename] = str(file_location)
 
-    return {"info": f"File '{file.filename}' saved at '{file_location}'"}
+    return {"detail": f"File '{file.filename}' saved at '{file_location}'"}
 
 
 @app.get("/download")
@@ -192,7 +218,7 @@ def download(filename: str):
         with open(file_path, "wb") as f:
             f.write(response.content)
 
-    return {"info": f"File '{filename}' downloaded successfully"}
+    return {"detail": f"File '{filename}' downloaded successfully"}
 
 
 # Helper endpoint to serve files

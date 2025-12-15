@@ -1,20 +1,42 @@
-On Ports
+TODO
 
-User inputs the first port: x
-This port is used by the client to start the app server
-Then the app sends x + 100 to the Adapter to start the DHT
-Then the adapter starts the bridge with x + 100 + 100
-
+- Determine if a custom protocol needs to be implemented or if an existing one suffices
+- Audit current parameters to identify what is hard-coded vs. configurable
+- Define custom Chord parameters best suited for the project
+- **CRITICAL:** Implement file chunking for large files
+- Finalize logic for the storage and retrieval of large files
+- Implement "Wanted Files" lookup/retrieval
+- Analyze behavior when a node fails (fault tolerance)
+- Test system stability under high stress
+- Measure and log total bandwidth used
+- Document the reasoning behind the test setup
+- Write a guide on how to set up the tests
+- Thoroughly document the test files
+- Create an installable version of the application
+- Ensure there is an easy method to access/download the source code
+- Record a full demo of the project
+- Conduct a deep code review to fix "weird" logic and improve quality
+- Finish writing the readme
+- Implement a leave method that passes local files over the network
+- Create a client that is automatic and randomly takes actions
+- Create a way to retrieve logs and to interpret logs
+- Implement way to upload files from anywhere in the computer, if that doesnt already work
+- ALlow more choice on how to run the clients, localhost, localnetwork, public
+- Check if the client is running, if not, shut yourself down for the app and the bridge
 
 ## Dev Setup
+
+Python: 3.8
 
 1. Create a Python virtual environment: `python3 -m venv .venv`
 2. Activate the venv: `source .venv/bin/activate`
 3. Install dependencies: `pip install -r requirements.txt`
 4. Compile the Java bridge: `javac -d out -cp lib/openchord_1.0.5.jar src/Bridge.java`
-5. Run...
+5. Run the client `python src/client.py`
 
 ### Compiling OpenChord
+
+Java: JDK 17, version 61
 
 1. Visit https://sourceforge.net/projects/open-chord/
 2. Download the source code

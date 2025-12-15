@@ -25,13 +25,39 @@ public class Bridge {
     private static Chord chord;
 
     public static void main(String[] args) throws IOException {
-        // Get port from first command line arg
-        if (args.length != 1) {
-            System.err.println("Usage: java Bridge <port>");
+        if (args.length == 0) {
+            System.err.println("Usage: java Bridge <port> [--timeout <seconds>]");
             System.exit(1);
         }
 
-        int port = Integer.parseInt(args[0]);
+        int port = -1;
+        int timeout = -1;
+
+        // Basic argument parsing
+        try {
+            port = Integer.parseInt(args[0]);
+            if (args.length > 2 && args[1].equals("--timeout")) {
+                timeout = Integer.parseInt(args[2]);
+            }
+        } catch (NumberFormatException e) {
+            System.err.println("Error: Invalid number format for port or timeout.");
+            System.err.println("Usage: java Bridge <port> [--timeout <seconds>]");
+            System.exit(1);
+        }
+
+        // Schedule shutdown if timeout is provided
+        if (timeout > 0) {
+            System.out.println("Java Bridge will shut down in " + timeout + " seconds.");
+            new java.util.Timer().schedule(
+                    new java.util.TimerTask() {
+                        @Override
+                        public void run() {
+                            System.out.println("Timeout reached. Shutting down Java Bridge.");
+                            System.exit(0);
+                        }
+                    },
+                    timeout * 1000);
+        }
 
         // Load properties as per OpenChord manual
         PropertiesLoader.loadPropertyFile();

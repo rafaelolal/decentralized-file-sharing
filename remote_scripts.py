@@ -1,0 +1,196 @@
+import json
+import subprocess
+import sys
+import threading
+from pathlib import Path
+from time import sleep
+
+
+def first_setup(server):
+    ip = server["ip"]
+    location = server["location"]
+
+    setup_commands = [
+        "chmod 600 ~/.ssh/id_rsa",
+        "chmod 644 ~/.ssh/id_rsa.pub",
+        "rm -rf p4-final-victoria-rafael-project4",
+        'export GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=no"',
+        "git clone git@github.com:bowdoin-dsys/p4-final-victoria-rafael-project4.git",
+        "cd p4-final-victoria-rafael-project4",
+        "python3 -m venv .venv",
+        ".venv/bin/pip install -r requirements.txt",
+    ]
+    all_setup_commands = " && ".join(setup_commands)
+
+    commands = [
+        f"scp -o StrictHostKeyChecking=no ~/.ssh/id_rsa {ip}:~/.ssh/",
+        f"scp -o StrictHostKeyChecking=no ~/.ssh/id_rsa.pub {ip}:~/.ssh/",
+        f"ssh -o StrictHostKeyChecking=no {ip} '{all_setup_commands}'",
+    ]
+
+    log_folder = Path("remote_log")
+    log_folder.mkdir(exist_ok=True)
+    log_content = ""
+    for cmd in commands:
+        result = subprocess.run(
+            cmd, capture_output=True, text=True, shell=True
+        )
+        # if result.returncode == 0:
+        # continue
+
+        log_content += f"Command: {cmd}\n"
+        log_content += f"Return code: {result.returncode}\n"
+        if result.stdout:
+            log_content += f"Stdout:\n{result.stdout}\n"
+        if result.stderr:
+            log_content += f"Stderr:\n{result.stderr}\n"
+        log_content += "-" * 50 + "\n"
+
+    with open(f"remote_log/{location}_{ip}.log", "w") as log_file:
+        log_file.write(log_content)
+
+
+def update(server):
+    ip = server["ip"]
+    # location = server["location"]
+
+    commands = [
+        f"ssh -o StrictHostKeyChecking=no {ip} 'cd p4-final-victoria-rafael-project4 && git pull'",
+    ]
+
+    # log_folder = Path("remote_log")
+    # log_folder.mkdir(exist_ok=True)
+    # log_content = ""
+    for cmd in commands:
+        result = subprocess.run(
+            cmd, capture_output=True, text=True, shell=True
+        )
+        print(
+            f"Command: {cmd}: ",
+            result.stdout,
+            "\n\n",
+            result.stderr,
+        )
+
+    #     # if result.returncode == 0:
+    #     # continue
+    #     log_content += f"Command: {' '.join(cmd)}\n"
+    #     log_content += f"Return code: {result.returncode}\n"
+    #     if result.stdout:
+    #         log_content += f"Stdout:\n{result.stdout}\n"
+    #     if result.stderr:
+    #         log_content += f"Stderr:\n{result.stderr}\n"
+    #     log_content += "-" * 50 + "\n"
+
+    # with open(f"remote_log/{location}_{ip}.log", "w") as log_file:
+    #     log_file.write(log_content)
+
+
+def start_regular_client(server, port):
+    ip = server["ip"]
+    if ip == "54.205.35.150":
+        commands = [
+            f"ssh -o StrictHostKeyChecking=no {ip} 'cd p4-final-victoria-rafael-project4 && .venv/bin/python client.py 8123'",
+        ]
+        sleep(5)
+
+    else:
+        commands = [
+            f"ssh -o StrictHostKeyChecking=no {ip} 'cd p4-final-victoria-rafael-project4 && .venv/bin/python client.py 54.205.35.150 8123 {port}'",
+        ]
+
+    for cmd in commands:
+        result = subprocess.run(
+            cmd, capture_output=True, text=True, shell=True
+        )
+        print(
+            f"Command: {cmd}: ",
+            result.stdout,
+            "\n\n",
+            result.stderr,
+        )
+
+
+def start_auto_client(server):
+    ip = server["ip"]
+    location = server["location"]
+    if ip == "54.205.35.150":
+        commands = [
+            f"ssh -o StrictHostKeyChecking=no {ip} 'cd p4-final-victoria-rafael-project4 && .venv/bin/python src/auto_client.py 8123 {location}'",
+        ]
+    else:
+        commands = [
+            f"ssh -o StrictHostKeyChecking=no {ip} 'cd p4-final-victoria-rafael-project4 && .venv/bin/python src/auto_client.py 54.205.35.150 8123 8123 {location}'",
+        ]
+
+    for cmd in commands:
+        result = subprocess.run(
+            cmd, capture_output=True, text=True, shell=True
+        )
+        print(
+            f"Command: {cmd}: ",
+            result.stdout,
+            "\n\n",
+            result.stderr,
+        )
+
+
+def collect_log_from_server(server):
+    LOCAL_LOG_DESTINATION = Path("./remote_logs/")
+    REMOTE_LOG_DIR = "~/p4-final-victoria-rafael-project4/logs/"
+
+    ip = server["ip"]
+    location = server["location"]
+
+    print(f"Collecting logs from {location} ({ip})...")
+
+    dest_path = LOCAL_LOG_DESTINATION
+    dest_path.mkdir(parents=True, exist_ok=True)
+
+    cmd = f"scp -r -o StrictHostKeyChecking=no {ip}:{REMOTE_LOG_DIR}* {dest_path}"
+
+    result = subprocess.run(cmd, capture_output=True, text=True, shell=True)
+
+    if result.returncode == 0:
+        print(f"Successfully collected logs from {ip}")
+
+    else:
+        print(f"Failed to collect logs from {ip}.")
+        print(f"Stderr: {result.stderr}")
+
+
+if len(sys.argv) != 2:
+    print(
+        "Usage: python deploy.py <setup|update|start_clients|start_auto_clients|collect_logs>"
+    )
+    sys.exit(1)
+
+action = sys.argv[1]
+with open("global_servers.json", "r") as f:
+    servers = json.load(f)
+    threads = []
+    for server in servers:
+        if action == "setup":
+            t = threading.Thread(target=first_setup, args=(server,))
+        elif action == "update":
+            t = threading.Thread(target=update, args=(server,))
+        elif action == "start_clients":
+            t = threading.Thread(target=start_regular_client, args=(server,))
+        elif action == "start_auto_clients":
+            t = threading.Thread(target=start_auto_client, args=(server,))
+        elif action == "collect_logs":
+            t = threading.Thread(
+                target=collect_log_from_server, args=(server,)
+            )
+        else:
+            print(
+                "Unknown action. Use 'setup', 'update', 'start_clients', 'start_auto_clients', or 'collect_logs'."
+            )
+            sys.exit(1)
+
+        # t will be defined in each branch above
+        threads.append(t)
+        t.start()
+
+    for t in threads:
+        t.join()

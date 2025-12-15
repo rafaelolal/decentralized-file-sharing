@@ -66,13 +66,25 @@ def signal_handler(signum, frame):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 2:
-        server_port = int(sys.argv[1])
-        # server_process = start_app_server()
-
     atexit.register(cleanup)
     signal.signal(signal.SIGINT, signal_handler)
     signal.signal(signal.SIGTERM, signal_handler)
+
+    if len(sys.argv) == 4:
+        bootstrap_ip = sys.argv[1]
+        bootstrap_port = int(sys.argv[2])
+        server_port = int(sys.argv[3])
+        server_process = start_app_server()
+        make_request(
+            "/join",
+            bootstrap_ip=bootstrap_ip,
+            bootstrap_port=bootstrap_port,
+        )
+
+    if len(sys.argv) == 2:
+        server_port = int(sys.argv[1])
+        server_process = start_app_server()
+        make_request("/create", port=server_port)
 
     print("Commands:")
     print(f"create [port={server_port}]")
