@@ -159,6 +159,24 @@ def collect_log_from_server(server):
         print(f"Stderr: {result.stderr}")
 
 
+def delete_repo_on_server(server):
+    ip = server["ip"]
+    commands = [
+        f"ssh -o StrictHostKeyChecking=no {ip} 'rm -rf ~/p4-final-victoria-rafael-project4'",
+    ]
+
+    for cmd in commands:
+        result = subprocess.run(
+            cmd, capture_output=True, text=True, shell=True
+        )
+        print(
+            f"Command: {cmd}: ",
+            result.stdout,
+            "\n\n",
+            result.stderr,
+        )
+
+
 if len(sys.argv) != 2:
     print(
         "Usage: python deploy.py <setup|update|start_clients|start_auto_clients|collect_logs>"
