@@ -39,13 +39,11 @@ TAGS = ["t1", "t2", "t3"]
 CREATE = sys.argv[1:]
 
 
-def setup_logging(port: int, public_ip: str, location: str) -> None:
-    log_dir = os.getenv("LOG_DIR", "log")
+def setup_logging(port: int, public_ip: str) -> str:
+    log_dir = os.getenv("LOG_DIR", "logs")
     os.makedirs(log_dir, exist_ok=True)
 
-    log_file = os.path.join(
-        log_dir, f"client_{location}_{public_ip}_{port}.log"
-    )
+    log_file = os.path.join(log_dir, f"client_{public_ip}_{port}.log")
 
     # Remove existing handlers to avoid duplicate logs
     for handler in logging.root.handlers[:]:
@@ -60,9 +58,11 @@ def setup_logging(port: int, public_ip: str, location: str) -> None:
         ],
     )
 
+    return log_file
+
 
 def start_app(
-    port: int, host: str, min_port: int, max_port: int
+    port: int, host: str, min_port: int, max_port: int, log_file: str
 ) -> subprocess.Popen:
     if port < min_port or port > max_port:
         raise SystemExit(f"APP_PORT must be between {min_port} and {max_port}")
@@ -78,10 +78,14 @@ def start_app(
         str(port),
     ]
 
-    # process = subprocess.Popen(
-    # cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
-    # )
-    process = subprocess.Popen(cmd, stdout=sys.stdout, stderr=sys.stderr)
+    # When running via remote ssh, stdout/stderr are often buffered/captured.
+    # Write uvicorn output to the same log file to make failures debuggable.
+    uvicorn_out = open(log_file, "a", buffering=1)
+    env = os.environ.copy()
+    env.setdefault("PYTHONUNBUFFERED", "1")
+    process = subprocess.Popen(
+        cmd, stdout=uvicorn_out, stderr=uvicorn_out, env=env
+    )
     logging.info(
         f"[*] Started app process on port {port} (PID: {process.pid})"
     )
@@ -206,12 +210,11 @@ if __name__ == "__main__":
     min_port = int(_require_env("MIN_PORT"))
     max_port = int(_require_env("MAX_PORT"))
     host = _require_env("UVICORN_HOST")
-    location = os.getenv("LOCATION", "local")
     bootstrap_ip = os.getenv("BOOTSTRAP_IP")
     bootstrap_port = int(os.getenv("BOOTSTRAP_PORT"))
     public_ip = requests.get("https://api.ipify.org").text
 
-    setup_logging(app_port, public_ip, location)
+    log_file = setup_logging(app_port, public_ip)
 
     process: Optional[subprocess.Popen] = None
 
@@ -224,7 +227,7 @@ if __name__ == "__main__":
     signal.signal(signal.SIGINT, _handle_signal)
     signal.signal(signal.SIGTERM, _handle_signal)
 
-    process = start_app(app_port, host, min_port, max_port)
+    process = start_app(app_port, host, min_port, max_port, log_file)
     join_or_create_network(app_port, bootstrap_ip, bootstrap_port)
 
     perform_predictable_actions(app_port)

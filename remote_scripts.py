@@ -114,7 +114,7 @@ def start_regular_client(server, port):
 def start_auto_client(server, create):
     ip = server["ip"]
     commands = [
-        f"ssh -o StrictHostKeyChecking=no {ip} 'cd p4-final-victoria-rafael-project4 && .venv/bin/python src/auto_client.py {create}'",
+        f"ssh -o StrictHostKeyChecking=no {ip} 'cd p4-final-victoria-rafael-project4 && .venv/bin/python -u src/auto_client.py {create}'",
     ]
 
     for cmd in commands:
