@@ -8,7 +8,7 @@ from time import sleep
 import requests
 from dotenv import load_dotenv
 
-from .helpers import _require_env
+from src.helpers import _require_env
 
 load_dotenv()
 

@@ -125,9 +125,6 @@ def start_auto_client(server, create):
             f"Command: {cmd}: ", result.stdout, "\n\n", result.stderr, "\n\n"
         )
 
-    if create != "":
-        sleep(5)
-
 
 def collect_log_from_server(server):
     LOCAL_LOG_DESTINATION = Path("./remote_logs/")
@@ -211,6 +208,11 @@ with open(servers_file, "r") as f:
             t = threading.Thread(target=start_regular_client, args=(server,))
         elif action == "start_auto_clients":
             create = "create" if i == 0 else ""
+            if create != "":
+                start_auto_client(server, create)
+                sleep(5)
+                continue
+
             t = threading.Thread(
                 target=start_auto_client, args=(server, create)
             )

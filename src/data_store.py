@@ -1,7 +1,7 @@
 import os
 from typing import Any, Optional
 
-from .helpers import _require_env
+from src.helpers import _require_env
 
 
 class DataStore:

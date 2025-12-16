@@ -12,7 +12,7 @@ from typing import Optional
 import requests
 from dotenv import load_dotenv
 
-from .helpers import _require_env
+from src.helpers import _require_env
 
 # Sample data
 SAMPLE_FILES = [

@@ -9,9 +9,10 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
+from src.helpers import _require_env
+
 from .adapter import ChordAdapter
 from .data_store import DataStore
-from .helpers import _require_env
 
 load_dotenv()
 
