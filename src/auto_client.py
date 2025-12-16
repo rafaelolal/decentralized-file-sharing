@@ -27,7 +27,6 @@ def _require_env(name: str) -> str:
 # Sample data
 SAMPLE_FILES = [
     "sample_files/image.jpg",
-    "sample_files/large_pdf.pdf",
     "sample_files/presentation.pptx",
     "sample_files/regular_pdf.pdf",
     "sample_files/text.txt",
@@ -234,13 +233,13 @@ if __name__ == "__main__":
     print("my create value in auto client is ", CREATE)
     if CREATE != "":
         print("my waiting for 3 seconds on create node")
-        sleep(3)  # Wait a bit before starting actions
+        sleep(20)  # Wait a bit before starting actions
 
     perform_predictable_actions(app_port)
 
     logging.info(
         "[*] Actions complete. Client is now idle and will remain connected to the network."
     )
-    time.sleep(120)
+    time.sleep(60)
     print("[*] Exiting now after idling.")
     sys.exit(0)

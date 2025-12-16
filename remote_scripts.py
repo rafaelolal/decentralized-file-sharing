@@ -204,6 +204,24 @@ def delete_all_logs(server):
         )
 
 
+def delete_all_storage(server):
+    ip = server["ip"]
+    commands = [
+        f"ssh -o StrictHostKeyChecking=no {ip} 'rm -rf ~/p4-final-victoria-rafael-project4/storage/*'",
+    ]
+
+    for cmd in commands:
+        result = subprocess.run(
+            cmd, capture_output=True, text=True, shell=True
+        )
+        print(
+            f"Command: {cmd}: ",
+            result.stdout,
+            "\n\n",
+            result.stderr,
+        )
+
+
 if len(sys.argv) != 3:
     print(
         "Usage: python deploy.py <setup|update|start_clients|start_auto_clients|collect_logs|delete_repo|send_env|delete_logs> <servers_file.json>"

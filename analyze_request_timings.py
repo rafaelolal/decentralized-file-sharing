@@ -11,6 +11,9 @@ and the response line timestamp, and aggregates durations by:
   - operation type (UPLOAD/SEARCH/DOWNLOAD)
   - file extension (for UPLOAD/DOWNLOAD only)
 
+Failed requests are excluded from timing statistics, but the script will
+count and report how many requests failed vs succeeded.
+
 Usage:
   python3 analyze_request_timings.py remote_logs/client_*.log
   python3 analyze_request_timings.py remote_logs/client_54.151.0.141_8123.log
@@ -49,6 +52,24 @@ class Timing:
     file_ext: Optional[str] = None
 
 
+@dataclass
+class ParseStats:
+    incomplete: int = 0
+    failed_total: int = 0
+    succeeded_total: int = 0
+    failed_by_op: dict[str, int] = None  # type: ignore[assignment]
+    succeeded_by_op: dict[str, int] = None  # type: ignore[assignment]
+
+    def __post_init__(self) -> None:
+        if self.failed_by_op is None:
+            self.failed_by_op = {}
+        if self.succeeded_by_op is None:
+            self.succeeded_by_op = {}
+
+
+_DETAIL_RE = re.compile(r"[\"']detail[\"']\s*:")
+
+
 def _parse_ts(line: str) -> Optional[tuple[datetime, str]]:
     match = _TS_RE.match(line.rstrip("\n"))
     if not match:
@@ -85,9 +106,29 @@ def _extract_file_for_op(
     return None, None
 
 
-def parse_timings(lines: Iterable[str]) -> tuple[list[Timing], int]:
+def _extract_response_payload(msg: str) -> str:
+    # Example: "    -> Response: {\"detail\":\"Failed ...\"}"
+    _, _, tail = msg.partition("-> Response:")
+    return tail.strip()
+
+
+def _is_failed_response_payload(payload: str) -> bool:
+    # From the provided logs, failures consistently look like:
+    #   -> Response: {"detail":"Failed ..."}
+    # (successful search often looks like: -> Response: [""])
+    if not payload:
+        return False
+    if _DETAIL_RE.search(payload):
+        return True
+    lowered = payload.lower()
+    if "failed to" in lowered:
+        return True
+    return False
+
+
+def parse_timings(lines: Iterable[str]) -> tuple[list[Timing], ParseStats]:
     timings: list[Timing] = []
-    incomplete = 0
+    stats = ParseStats()
 
     pending_op: Optional[str] = None
     pending_start_ts: Optional[datetime] = None
@@ -106,7 +147,7 @@ def parse_timings(lines: Iterable[str]) -> tuple[list[Timing], int]:
             # If we already had a pending operation with no response yet,
             # treat it as incomplete and replace it.
             if pending_op is not None:
-                incomplete += 1
+                stats.incomplete += 1
 
             pending_op = op_match.group("op")
             pending_start_ts = ts
@@ -122,25 +163,36 @@ def parse_timings(lines: Iterable[str]) -> tuple[list[Timing], int]:
             and pending_start_ts is not None
         ):
             delta = (ts - pending_start_ts).total_seconds()
-            timings.append(
-                Timing(
-                    op=pending_op,
-                    seconds=delta,
-                    start_ts=pending_start_ts,
-                    end_ts=ts,
-                    file_name=pending_file_name,
-                    file_ext=pending_file_ext,
+            payload = _extract_response_payload(msg)
+            if _is_failed_response_payload(payload):
+                stats.failed_total += 1
+                stats.failed_by_op[pending_op] = (
+                    stats.failed_by_op.get(pending_op, 0) + 1
                 )
-            )
+            else:
+                stats.succeeded_total += 1
+                stats.succeeded_by_op[pending_op] = (
+                    stats.succeeded_by_op.get(pending_op, 0) + 1
+                )
+                timings.append(
+                    Timing(
+                        op=pending_op,
+                        seconds=delta,
+                        start_ts=pending_start_ts,
+                        end_ts=ts,
+                        file_name=pending_file_name,
+                        file_ext=pending_file_ext,
+                    )
+                )
             pending_op = None
             pending_start_ts = None
             pending_file_name = None
             pending_file_ext = None
 
     if pending_op is not None:
-        incomplete += 1
+        stats.incomplete += 1
 
-    return timings, incomplete
+    return timings, stats
 
 
 def _fmt_seconds(x: float) -> str:
@@ -213,7 +265,7 @@ def main() -> int:
             expanded.append(p)
 
     all_timings: list[Timing] = []
-    total_incomplete = 0
+    total_stats = ParseStats()
 
     for path in expanded:
         p = Path(path)
@@ -222,20 +274,62 @@ def main() -> int:
             continue
 
         with p.open("r", encoding="utf-8", errors="replace") as f:
-            timings, incomplete = parse_timings(f)
+            timings, stats = parse_timings(f)
 
-        total_incomplete += incomplete
+        total_stats.incomplete += stats.incomplete
+        total_stats.failed_total += stats.failed_total
+        total_stats.succeeded_total += stats.succeeded_total
+        for k, v in stats.failed_by_op.items():
+            total_stats.failed_by_op[k] = (
+                total_stats.failed_by_op.get(k, 0) + v
+            )
+        for k, v in stats.succeeded_by_op.items():
+            total_stats.succeeded_by_op[k] = (
+                total_stats.succeeded_by_op.get(k, 0) + v
+            )
         all_timings.extend(timings)
 
+    total_with_response = (
+        total_stats.failed_total + total_stats.succeeded_total
+    )
     if not all_timings:
-        print("No timings found.")
-        if total_incomplete:
-            print(f"Incomplete operations: {total_incomplete}")
-        return 1
+        if total_with_response:
+            print("No successful timings found (all matched requests failed).")
+        else:
+            print("No timings found.")
+
+        if total_stats.succeeded_total or total_stats.failed_total:
+            print(
+                f"Requests with responses: {total_with_response} "
+                f"(succeeded={total_stats.succeeded_total}, failed={total_stats.failed_total})"
+            )
+            for op in ("UPLOAD", "SEARCH", "DOWNLOAD"):
+                s = total_stats.succeeded_by_op.get(op, 0)
+                f_ = total_stats.failed_by_op.get(op, 0)
+                if s or f_:
+                    print(f"  {op}: succeeded={s}, failed={f_}")
+
+        if total_stats.incomplete:
+            print(f"Incomplete operations: {total_stats.incomplete}")
+
+        # If we matched any requests (even if all failed), exit 0 so the
+        # script can still be used in pipelines.
+        return 0 if total_with_response else 1
 
     print(summarize(all_timings))
-    if total_incomplete:
-        print(f"Incomplete operations: {total_incomplete}")
+    if total_stats.succeeded_total or total_stats.failed_total:
+        print(
+            f"Requests with responses: {total_with_response} "
+            f"(succeeded={total_stats.succeeded_total}, failed={total_stats.failed_total})"
+        )
+        for op in ("UPLOAD", "SEARCH", "DOWNLOAD"):
+            s = total_stats.succeeded_by_op.get(op, 0)
+            f_ = total_stats.failed_by_op.get(op, 0)
+            if s or f_:
+                print(f"  {op}: succeeded={s}, failed={f_}")
+
+    if total_stats.incomplete:
+        print(f"Incomplete operations: {total_stats.incomplete}")
 
     return 0
 
