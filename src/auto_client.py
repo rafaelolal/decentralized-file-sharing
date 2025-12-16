@@ -88,9 +88,9 @@ def start_app(
     return process
 
 
-def make_request(port: int, endpoint: str, **kwargs) -> str:
+def make_request(app_port: int, endpoint: str, **kwargs) -> str:
     try:
-        app_url = f"http://127.0.0.1:{port}{endpoint}"
+        app_url = f"http://127.0.0.1:{app_port}{endpoint}"
         resp = requests.get(app_url, params=kwargs, timeout=5)
         return resp.text
     except requests.exceptions.RequestException as e:
