@@ -92,4 +92,4 @@ def get_n_ips(start_city, n):
 
 city = sys.argv[1]
 n = int(sys.argv[2])
-print(get_n_ips(city, n))
+print(json.dumps(get_n_ips(city, n)))

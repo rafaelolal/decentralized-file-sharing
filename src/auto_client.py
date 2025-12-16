@@ -7,19 +7,12 @@ import signal
 import subprocess
 import sys
 import time
-from time import sleep
+from typing import Optional
 
 import requests
 from dotenv import load_dotenv
 
 from .helpers import _require_env
-
-load_dotenv()
-
-
-MIN_PORT = int(_require_env("MIN_PORT"))
-MAX_PORT = int(_require_env("MAX_PORT"))
-UVICORN_HOST = _require_env("UVICORN_HOST")
 
 # Sample data
 SAMPLE_FILES = [
@@ -33,24 +26,13 @@ SAMPLE_FILES = [
 
 COURSES = ["c1", "c2", "c3", "c4"]
 TAGS = ["t1", "t2", "t3"]
-
-# Global State
-app_process = None
-app_port = int(_require_env("APP_PORT"))
-bootstrap_info = None  # (ip, port) if joining
-is_connected = False
-location = _require_env("LOCATION")
-
-public_ip = os.getenv("PUBLIC_IP")
-if public_ip is None or public_ip == "":
-    public_ip_url = _require_env("PUBLIC_IP_URL")
-    public_ip = requests.get(public_ip_url).text
+# If empty, join, otherwise create
+CREATE = sys.argv[1:]
 
 
-def setup_logging(port, public_ip, location):
-    log_dir = "log"
-    if not os.path.exists(log_dir):
-        os.makedirs(log_dir)
+def setup_logging(port: int, public_ip: str, location: str) -> None:
+    log_dir = os.getenv("LOG_DIR", "log")
+    os.makedirs(log_dir, exist_ok=True)
 
     log_file = os.path.join(
         log_dir, f"client_{location}_{public_ip}_{port}.log"
@@ -70,20 +52,19 @@ def setup_logging(port, public_ip, location):
     )
 
 
-def start_app_app():
-    global app_port
-
-    if app_port < MIN_PORT or app_port > MAX_PORT:
-        logging.error(f"Port must be between {MIN_PORT} and {MAX_PORT}")
-        sys.exit(1)
+def start_app(
+    port: int, host: str, min_port: int, max_port: int
+) -> subprocess.Popen:
+    if port < min_port or port > max_port:
+        raise SystemExit(f"APP_PORT must be between {min_port} and {max_port}")
 
     cmd = [
         "uvicorn",
         "src.app:app",
         "--host",
-        UVICORN_HOST,
+        host,
         "--port",
-        str(app_port),
+        str(port),
     ]
 
     # Redirect output to devnull to keep console clean, or remove stdout/stderr args to see logs
@@ -91,85 +72,56 @@ def start_app_app():
         cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
     )
     logging.info(
-        f"[*] Started app process on port {app_port} (PID: {process.pid})"
+        f"[*] Started app process on port {port} (PID: {process.pid})"
     )
-    sleep(5)  # Wait for uvicorn to start
+    time.sleep(float(os.getenv("APP_STARTUP_SLEEP_SECONDS", "5")))
     return process
 
 
-def make_request(endpoint, **kwargs):
-    global app_port
+def make_request(port: int, endpoint: str, **kwargs) -> str:
     try:
-        app_url = f"http://127.0.0.1:{app_port}{endpoint}"
+        app_url = f"http://127.0.0.1:{port}{endpoint}"
         resp = requests.get(app_url, params=kwargs, timeout=5)
         return resp.text
     except requests.exceptions.RequestException as e:
         return f"Request failed at {endpoint} with {kwargs}: {e}"
 
 
-def cleanup():
-    global app_process, is_connected
-
-    if app_process is None:
+def cleanup(process: Optional[subprocess.Popen]) -> None:
+    if process is None:
         return
 
     logging.info("[*] Cleaning up app process...")
-    app_process.terminate()
+    process.terminate()
     try:
-        app_process.wait(timeout=3)
+        process.wait(timeout=3)
     except subprocess.TimeoutExpired:
-        app_process.kill()
-    finally:
-        app_process = None
-        is_connected = False
+        process.kill()
 
 
-def signal_handler(signum, frame):
-    logging.info("\n[*] Signal received, exiting...")
-    cleanup()
-    sys.exit(0)
+def join_or_create_network(
+    app_port: int, bootstrap_ip: Optional[str], bootstrap_port: Optional[int]
+) -> None:
+    if CREATE:
+        logging.info("[*] Creating new network...")
+        res = make_request(app_port, "/create", port=app_port)
+        logging.info(f"[*] Created network: {res}")
 
-
-def join_network():
-    global app_process, is_connected, bootstrap_info, app_port
-
-    if app_process is None:
-        app_process = start_app_app()
-
-    if bootstrap_info:
-        # Join existing network
-        b_ip, b_port = bootstrap_info
-        logging.info(f"[*] Joining network via {b_ip}:{b_port}...")
+    else:
+        logging.info(
+            f"[*] Joining network via {bootstrap_ip}:{bootstrap_port}..."
+        )
         res = make_request(
+            app_port,
             "/join",
             port=app_port,
-            bootstrap_ip=b_ip,
-            bootstrap_port=b_port,
+            bootstrap_ip=bootstrap_ip,
+            bootstrap_port=bootstrap_port,
         )
-    else:
-        # Create new network
-        logging.info("[*] Creating new network...")
-        res = make_request("/create", port=app_port)
-
-    logging.info(f"[*] Network status: {res}")
-    is_connected = True
+        logging.info(f"[*] Joined network: {res}")
 
 
-def leave_network():
-    global app_process, is_connected
-    logging.info("[*] Leaving network (simulating churn)...")
-    cleanup()
-    is_connected = False
-
-
-def perform_predictable_actions():
-    """
-    Performs a predictable sequence of uploads, searches, and downloads.
-    """
-    if not is_connected:
-        logging.error("[!] Not connected to the network. Aborting actions.")
-        return
-
+def perform_predictable_actions(app_port: int) -> None:
     # --- 1. UPLOAD PHASE ---
     logging.info("[*] --- Starting Upload Phase ---")
     combinations = list(itertools.product(COURSES, TAGS))
@@ -186,7 +138,11 @@ def perform_predictable_actions():
         course_id, tag = combinations[i]
         logging.info(f"  [UPLOAD] Uploading {file_path} to {course_id}/{tag}")
         res = make_request(
-            "/upload", file_path=file_path, course_id=course_id, tag=tag
+            app_port,
+            "/upload",
+            file_path=file_path,
+            course_id=course_id,
+            tag=tag,
         )
         logging.info(f"    -> Response: {res}")
         time.sleep(2)  # Stagger requests
@@ -198,7 +154,9 @@ def perform_predictable_actions():
     logging.info("[*] --- Starting Search and Download Phase ---")
     for course_id, tag in combinations:
         logging.info(f"  [SEARCH] Searching for {course_id}/{tag}")
-        search_res = make_request("/search", course_id=course_id, tag=tag)
+        search_res = make_request(
+            app_port, "/search", course_id=course_id, tag=tag
+        )
         logging.info(f"    -> Response: {search_res}")
 
         try:
@@ -215,7 +173,7 @@ def perform_predictable_actions():
                     f"  [DOWNLOAD] Downloading random file: {file_to_download}"
                 )
                 download_res = make_request(
-                    "/download", filename=file_to_download
+                    app_port, "/download", filename=file_to_download
                 )
                 logging.info(f"    -> Response: {download_res}")
             else:
@@ -231,32 +189,38 @@ def perform_predictable_actions():
 
 
 if __name__ == "__main__":
-    atexit.register(cleanup)
-    signal.signal(signal.SIGINT, signal_handler)
-    signal.signal(signal.SIGTERM, signal_handler)
+    load_dotenv()
 
+    app_port = int(_require_env("APP_PORT"))
+    min_port = int(_require_env("MIN_PORT"))
+    max_port = int(_require_env("MAX_PORT"))
+    host = _require_env("UVICORN_HOST")
+    location = os.getenv("LOCATION", "local")
     bootstrap_ip = os.getenv("BOOTSTRAP_IP")
-    bootstrap_port = os.getenv("BOOTSTRAP_PORT")
-    if bootstrap_ip and bootstrap_port:
-        bootstrap_info = (bootstrap_ip, int(bootstrap_port))
-    else:
-        bootstrap_info = None
+    bootstrap_port = int(os.getenv("BOOTSTRAP_PORT"))
+    public_ip = requests.get("https://api.ipify.org").text
 
-    # Setup logging
     setup_logging(app_port, public_ip, location)
 
-    # Initial Connection
-    join_network()
+    process: Optional[subprocess.Popen] = None
 
-    sleep(15)  # Wait for network stabilization
+    def _handle_signal(signum, frame):
+        logging.info("\n[*] Signal received, exiting...")
+        cleanup(process)
+        raise SystemExit(0)
 
-    # Perform the predictable sequence of actions
-    perform_predictable_actions()
+    atexit.register(lambda: cleanup(process))
+    signal.signal(signal.SIGINT, _handle_signal)
+    signal.signal(signal.SIGTERM, _handle_signal)
 
-    # Keep the client running to serve content
+    process = start_app(app_port, host, min_port, max_port)
+    join_or_create_network(app_port, bootstrap_ip, bootstrap_port)
+
+    perform_predictable_actions(app_port)
+
     logging.info(
-        "[*] Actions complete. Client is now idle and will remain connected to the network for the next two minutes."
+        "[*] Actions complete. Client is now idle and will remain connected to the network."
     )
     time.sleep(120)
-    # exit client
-    sys.exit(67)
+    print("[*] Exiting now after idling.")
+    sys.exit(0)

@@ -111,28 +111,22 @@ def start_regular_client(server, port):
         )
 
 
-def start_auto_client(server):
+def start_auto_client(server, create):
     ip = server["ip"]
-    location = server["location"]
-    if ip == "54.205.35.150":
-        commands = [
-            f"ssh -o StrictHostKeyChecking=no {ip} 'cd p4-final-victoria-rafael-project4 && .venv/bin/python src/auto_client.py 8123 {location}'",
-        ]
-    else:
-        commands = [
-            f"ssh -o StrictHostKeyChecking=no {ip} 'cd p4-final-victoria-rafael-project4 && .venv/bin/python src/auto_client.py 54.205.35.150 8123 8123 {location}'",
-        ]
+    commands = [
+        f"ssh -o StrictHostKeyChecking=no {ip} 'cd p4-final-victoria-rafael-project4 && .venv/bin/python src/auto_client.py {create}'",
+    ]
 
     for cmd in commands:
         result = subprocess.run(
             cmd, capture_output=True, text=True, shell=True
         )
         print(
-            f"Command: {cmd}: ",
-            result.stdout,
-            "\n\n",
-            result.stderr,
+            f"Command: {cmd}: ", result.stdout, "\n\n", result.stderr, "\n\n"
         )
+
+    if create != "":
+        sleep(5)
 
 
 def collect_log_from_server(server):
@@ -177,17 +171,38 @@ def delete_repo_on_server(server):
         )
 
 
-if len(sys.argv) != 2:
+def send_env_file(server):
+    ip = server["ip"]
+    commands = [
+        f"scp -o StrictHostKeyChecking=no .env.remote {ip}:~/p4-final-victoria-rafael-project4/.env",
+    ]
+
+    for cmd in commands:
+        result = subprocess.run(
+            cmd, capture_output=True, text=True, shell=True
+        )
+        print(
+            f"Command: {cmd}: ",
+            result.stdout,
+            "\n\n",
+            result.stderr,
+        )
+
+
+if len(sys.argv) != 3:
     print(
-        "Usage: python deploy.py <setup|update|start_clients|start_auto_clients|collect_logs|delete_repo>"
+        "Usage: python deploy.py <setup|update|start_clients|start_auto_clients|collect_logs|delete_repo|send_env> <servers_file.json>"
     )
     sys.exit(1)
 
 action = sys.argv[1]
-with open("global_servers.json", "r") as f:
+servers_file = sys.argv[2]
+print("my action is ", action)
+print("my servers file is ", servers_file)
+with open(servers_file, "r") as f:
     servers = json.load(f)
     threads = []
-    for server in servers:
+    for i, server in enumerate(servers):
         if action == "setup":
             t = threading.Thread(target=first_setup, args=(server,))
         elif action == "update":
@@ -195,16 +210,21 @@ with open("global_servers.json", "r") as f:
         elif action == "start_clients":
             t = threading.Thread(target=start_regular_client, args=(server,))
         elif action == "start_auto_clients":
-            t = threading.Thread(target=start_auto_client, args=(server,))
+            create = "create" if i == 0 else ""
+            t = threading.Thread(
+                target=start_auto_client, args=(server, create)
+            )
         elif action == "collect_logs":
             t = threading.Thread(
                 target=collect_log_from_server, args=(server,)
             )
         elif action == "delete_repo":
             t = threading.Thread(target=delete_repo_on_server, args=(server,))
+        elif action == "send_env":
+            t = threading.Thread(target=send_env_file, args=(server,))
         else:
             print(
-                "Unknown action. Use 'setup', 'update', 'start_clients', 'start_auto_clients', 'collect_logs', or 'delete_repo'."
+                "Unknown action. Use 'setup', 'update', 'start_clients', 'start_auto_clients', 'collect_logs', 'delete_repo', or 'send_env'."
             )
             sys.exit(1)
 

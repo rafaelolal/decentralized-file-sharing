@@ -14,20 +14,6 @@ from .helpers import _require_env
 load_dotenv()
 
 
-def _get_classpath() -> str:
-    configured = os.getenv("JAVA_CLASSPATH")
-    if configured:
-        return configured
-
-    cwd = Path.cwd()
-    return (
-        f"{cwd / 'out'}:{cwd / 'config'}:{cwd / 'lib' / 'openchord_1.0.5.jar'}"
-    )
-
-
-JAVA_BIN = _require_env("JAVA_BIN")
-
-
 class ChordAdapter:
     def __init__(self, ip: str, app_port: int):
         self.ip = ip
@@ -121,11 +107,16 @@ class ChordAdapter:
 
     def _start_java_bridge_process(self) -> None:
         env = os.environ.copy()
+
         env["BRIDGE_PORT"] = str(self.bridge_port)
         if self.bridge_timeout_seconds:
             env["BRIDGE_TIMEOUT_SECONDS"] = self.bridge_timeout_seconds
 
-        cmd = [JAVA_BIN, "-cp", _get_classpath(), "Bridge"]
+        JAVA_BIN = _require_env("JAVA_BIN")
+        cwd = Path.cwd()
+        class_path = f"{cwd / 'out'}:{cwd / 'config'}:{cwd / 'lib' / 'openchord_1.0.5.jar'}"
+
+        cmd = [JAVA_BIN, "-cp", class_path, "Bridge"]
         self.process = subprocess.Popen(cmd, env=env)
         # Wait a bit for the bridge to start
         time.sleep(self.bridge_startup_sleep_seconds)

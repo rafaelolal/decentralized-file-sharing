@@ -17,25 +17,25 @@ load_dotenv()
 
 APP_TIMEOUT_SECONDS = int(_require_env("APP_TIMEOUT_SECONDS"))
 CHORD_IP_MODE = _require_env("CHORD_IP_MODE")
-PUBLIC_IP_URL = _require_env("PUBLIC_IP_URL")
 STORAGE_DIR = _require_env("STORAGE_DIR")
 CHORD_PORT_OFFSET = int(_require_env("CHORD_PORT_OFFSET"))
+
+PUBLIC_IP_URL = "https://api.ipify.org"
 
 print(f"App configured to self-destruct in {APP_TIMEOUT_SECONDS} seconds")
 threading.Timer(APP_TIMEOUT_SECONDS, os.kill, args=[os.getpid(), 9]).start()
 
-# Prefer explicit IP if set; otherwise derive it from CHORD_IP_MODE
-chord_ip = os.getenv("CHORD_IP")
+chord_ip = None
 if chord_ip is None or chord_ip == "":
     if CHORD_IP_MODE == "local":
         chord_ip = "127.0.0.1"
     elif CHORD_IP_MODE == "public":
         chord_ip = requests.get(PUBLIC_IP_URL).text
-    elif CHORD_IP_MODE in {"network", "hostname"}:
+    elif CHORD_IP_MODE == "network":
         chord_ip = socket.gethostbyname(socket.gethostname())
     else:
         raise RuntimeError(
-            "Invalid CHORD_IP_MODE. Use one of: local, public, network, hostname"
+            "Invalid CHORD_IP_MODE. Use one of: local, public, network"
         )
 
 
