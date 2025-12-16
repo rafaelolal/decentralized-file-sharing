@@ -25,23 +25,32 @@ public class Bridge {
     private static Chord chord;
 
     public static void main(String[] args) throws IOException {
-        if (args.length == 0) {
-            System.err.println("Usage: java Bridge <port> [--timeout <seconds>]");
+        String portStr = null;
+        String timeoutStr = null;
+
+        if (portStr == null || portStr.isEmpty()) {
+            portStr = System.getenv("BRIDGE_PORT");
+        }
+        if (timeoutStr == null || timeoutStr.isEmpty()) {
+            timeoutStr = System.getenv("BRIDGE_TIMEOUT_SECONDS");
+        }
+
+        if (portStr == null || portStr.isEmpty()) {
+            System.err.println("Set env vars: BRIDGE_PORT, BRIDGE_TIMEOUT_SECONDS");
             System.exit(1);
         }
 
         int port = -1;
         int timeout = -1;
 
-        // Basic argument parsing
         try {
-            port = Integer.parseInt(args[0]);
-            if (args.length > 2 && args[1].equals("--timeout")) {
-                timeout = Integer.parseInt(args[2]);
+            port = Integer.parseInt(portStr);
+            if (timeoutStr != null && !timeoutStr.isEmpty()) {
+                timeout = Integer.parseInt(timeoutStr);
             }
         } catch (NumberFormatException e) {
             System.err.println("Error: Invalid number format for port or timeout.");
-            System.err.println("Usage: java Bridge <port> [--timeout <seconds>]");
+            System.err.println("Set env vars: BRIDGE_PORT, BRIDGE_TIMEOUT_SECONDS");
             System.exit(1);
         }
 
@@ -75,6 +84,13 @@ public class Bridge {
         server.createContext("/remove", new RemoveHandler());
         server.createContext("/leave", new LeaveHandler());
         server.createContext("/find", new FindHandler());
+
+        // Handlers for printing Chord properties
+        server.createContext("/print/entries", new PrintEntriesHandler());
+        server.createContext("/print/fingertable", new PrintFingerTableHandler());
+        server.createContext("/print/successorlist", new PrintSuccessorListHandler());
+        server.createContext("/print/references", new PrintReferencesHandler());
+        server.createContext("/print/predecessor", new PrintPredecessorHandler());
 
         server.setExecutor(null);
         System.out.println("Java Bridge started on port " + port + "...");
@@ -225,6 +241,67 @@ public class Bridge {
                 sendResponse(t, url.toString(), 200);
             } catch (NullPointerException e) {
                 sendResponse(t, buildErrorMessage("find", e.getMessage(), keyStr), 500);
+            }
+        }
+    }
+
+    // Handlers for printing Chord properties
+    static class PrintEntriesHandler implements HttpHandler {
+        public void handle(HttpExchange t) throws IOException {
+            try {
+                ChordImpl chordImpl = (ChordImpl) chord;
+                String entries = chordImpl.printEntries();
+                sendResponse(t, entries, 200);
+            } catch (Exception e) {
+                sendResponse(t, buildErrorMessage("printEntries", e.getMessage()), 500);
+            }
+        }
+    }
+
+    static class PrintFingerTableHandler implements HttpHandler {
+        public void handle(HttpExchange t) throws IOException {
+            try {
+                ChordImpl chordImpl = (ChordImpl) chord;
+                String fingerTable = chordImpl.printFingerTable();
+                sendResponse(t, fingerTable, 200);
+            } catch (Exception e) {
+                sendResponse(t, buildErrorMessage("printFingerTable", e.getMessage()), 500);
+            }
+        }
+    }
+
+    static class PrintSuccessorListHandler implements HttpHandler {
+        public void handle(HttpExchange t) throws IOException {
+            try {
+                ChordImpl chordImpl = (ChordImpl) chord;
+                String successorList = chordImpl.printSuccessorList();
+                sendResponse(t, successorList, 200);
+            } catch (Exception e) {
+                sendResponse(t, buildErrorMessage("printSuccessorList", e.getMessage()), 500);
+            }
+        }
+    }
+
+    static class PrintReferencesHandler implements HttpHandler {
+        public void handle(HttpExchange t) throws IOException {
+            try {
+                ChordImpl chordImpl = (ChordImpl) chord;
+                String references = chordImpl.printReferences();
+                sendResponse(t, references, 200);
+            } catch (Exception e) {
+                sendResponse(t, buildErrorMessage("printReferences", e.getMessage()), 500);
+            }
+        }
+    }
+
+    static class PrintPredecessorHandler implements HttpHandler {
+        public void handle(HttpExchange t) throws IOException {
+            try {
+                ChordImpl chordImpl = (ChordImpl) chord;
+                String predecessor = chordImpl.printPredecessor();
+                sendResponse(t, predecessor, 200);
+            } catch (Exception e) {
+                sendResponse(t, buildErrorMessage("printPredecessor", e.getMessage()), 500);
             }
         }
     }

@@ -1,4 +1,5 @@
 import atexit
+import itertools
 import logging
 import os
 import random
@@ -9,12 +10,16 @@ import time
 from time import sleep
 
 import requests
+from dotenv import load_dotenv
 
-# Configuration
-DEFAULT_PORT = 8123
-PORT_OFFSET = 100
-MIN_PORT = 8000
-MAX_PORT = 9000 - 2 * PORT_OFFSET
+from .helpers import _require_env
+
+load_dotenv()
+
+
+MIN_PORT = int(_require_env("MIN_PORT"))
+MAX_PORT = int(_require_env("MAX_PORT"))
+UVICORN_HOST = _require_env("UVICORN_HOST")
 
 # Sample data
 SAMPLE_FILES = [
@@ -26,15 +31,20 @@ SAMPLE_FILES = [
     "sample_files/video.mp4",
 ]
 
-COURSES = ["CS101", "MATH202", "PHYS101", "ENG100", "HIST300"]
-TAGS = ["notes", "homework", "exam", "syllabus", "project"]
+COURSES = ["c1", "c2", "c3", "c4"]
+TAGS = ["t1", "t2", "t3"]
 
 # Global State
-server_process = None
-server_port = DEFAULT_PORT
+app_process = None
+app_port = int(_require_env("APP_PORT"))
 bootstrap_info = None  # (ip, port) if joining
 is_connected = False
-public_ip = requests.get("https://api.ipify.org").text
+location = _require_env("LOCATION")
+
+public_ip = os.getenv("PUBLIC_IP")
+if public_ip is None or public_ip == "":
+    public_ip_url = _require_env("PUBLIC_IP_URL")
+    public_ip = requests.get(public_ip_url).text
 
 
 def setup_logging(port, public_ip, location):
@@ -60,10 +70,10 @@ def setup_logging(port, public_ip, location):
     )
 
 
-def start_app_server():
-    global server_port
+def start_app_app():
+    global app_port
 
-    if server_port < MIN_PORT or server_port > MAX_PORT:
+    if app_port < MIN_PORT or app_port > MAX_PORT:
         logging.error(f"Port must be between {MIN_PORT} and {MAX_PORT}")
         sys.exit(1)
 
@@ -71,9 +81,9 @@ def start_app_server():
         "uvicorn",
         "src.app:app",
         "--host",
-        "0.0.0.0",
+        UVICORN_HOST,
         "--port",
-        str(server_port),
+        str(app_port),
     ]
 
     # Redirect output to devnull to keep console clean, or remove stdout/stderr args to see logs
@@ -81,36 +91,36 @@ def start_app_server():
         cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
     )
     logging.info(
-        f"[*] Started server process on port {server_port} (PID: {process.pid})"
+        f"[*] Started app process on port {app_port} (PID: {process.pid})"
     )
     sleep(5)  # Wait for uvicorn to start
     return process
 
 
 def make_request(endpoint, **kwargs):
-    global server_port
+    global app_port
     try:
-        server_url = f"http://127.0.0.1:{server_port}{endpoint}"
-        resp = requests.get(server_url, params=kwargs, timeout=5)
+        app_url = f"http://127.0.0.1:{app_port}{endpoint}"
+        resp = requests.get(app_url, params=kwargs, timeout=5)
         return resp.text
     except requests.exceptions.RequestException as e:
-        return f"Request failed: {e}"
+        return f"Request failed at {endpoint} with {kwargs}: {e}"
 
 
 def cleanup():
-    global server_process, is_connected
+    global app_process, is_connected
 
-    if server_process is None:
+    if app_process is None:
         return
 
-    logging.info("[*] Cleaning up server process...")
-    server_process.terminate()
+    logging.info("[*] Cleaning up app process...")
+    app_process.terminate()
     try:
-        server_process.wait(timeout=3)
+        app_process.wait(timeout=3)
     except subprocess.TimeoutExpired:
-        server_process.kill()
+        app_process.kill()
     finally:
-        server_process = None
+        app_process = None
         is_connected = False
 
 
@@ -121,10 +131,10 @@ def signal_handler(signum, frame):
 
 
 def join_network():
-    global server_process, is_connected, bootstrap_info, server_port
+    global app_process, is_connected, bootstrap_info, app_port
 
-    if server_process is None:
-        server_process = start_app_server()
+    if app_process is None:
+        app_process = start_app_app()
 
     if bootstrap_info:
         # Join existing network
@@ -132,56 +142,92 @@ def join_network():
         logging.info(f"[*] Joining network via {b_ip}:{b_port}...")
         res = make_request(
             "/join",
-            port=server_port,
+            port=app_port,
             bootstrap_ip=b_ip,
             bootstrap_port=b_port,
         )
     else:
         # Create new network
         logging.info("[*] Creating new network...")
-        res = make_request("/create", port=server_port)
+        res = make_request("/create", port=app_port)
 
     logging.info(f"[*] Network status: {res}")
     is_connected = True
 
 
 def leave_network():
-    global server_process, is_connected
+    global app_process, is_connected
     logging.info("[*] Leaving network (simulating churn)...")
     cleanup()
     is_connected = False
 
 
-def perform_random_action():
+def perform_predictable_actions():
+    """
+    Performs a predictable sequence of uploads, searches, and downloads.
+    """
     if not is_connected:
+        logging.error("[!] Not connected to the network. Aborting actions.")
         return
 
-    action = random.choice(["upload", "search", "download"])
+    # --- 1. UPLOAD PHASE ---
+    logging.info("[*] --- Starting Upload Phase ---")
+    combinations = list(itertools.product(COURSES, TAGS))
+    files_to_upload = SAMPLE_FILES * 2  # Each file uploaded twice
 
-    if action == "upload":
-        file_path = random.choice(SAMPLE_FILES)
-        course_id = random.choice(COURSES)
-        tag = random.choice(TAGS)
-        logging.info(f"[ACTION] Uploading {file_path} for {course_id} ({tag})")
-        # Note: In a real scenario, file_path needs to exist.
-        # Here we assume the server handles dummy paths or creates content.
+    if len(files_to_upload) != len(combinations):
+        logging.error(
+            f"Mismatch between files to upload ({len(files_to_upload)}) and combinations ({len(combinations)})"
+        )
+        return
+
+    for i in range(len(files_to_upload)):
+        file_path = files_to_upload[i]
+        course_id, tag = combinations[i]
+        logging.info(f"  [UPLOAD] Uploading {file_path} to {course_id}/{tag}")
         res = make_request(
             "/upload", file_path=file_path, course_id=course_id, tag=tag
         )
-        logging.info(f"   -> {res}")
+        logging.info(f"    -> Response: {res}")
+        time.sleep(2)  # Stagger requests
 
-    elif action == "search":
-        course_id = random.choice(COURSES)
-        tag = random.choice(TAGS)
-        logging.info(f"[ACTION] Searching for {course_id} ({tag})")
-        res = make_request("/search", course_id=course_id, tag=tag)
-        logging.info(f"   -> {res}")
+    logging.info("[*] --- Upload Phase Complete ---")
+    time.sleep(5)  # Wait for uploads to propagate
 
-    elif action == "download":
-        filename = random.choice(SAMPLE_FILES)
-        logging.info(f"[ACTION] Downloading {filename}")
-        res = make_request("/download", filename=filename)
-        logging.info(f"   -> {res}")
+    # --- 2. SEARCH AND DOWNLOAD PHASE ---
+    logging.info("[*] --- Starting Search and Download Phase ---")
+    for course_id, tag in combinations:
+        logging.info(f"  [SEARCH] Searching for {course_id}/{tag}")
+        search_res = make_request("/search", course_id=course_id, tag=tag)
+        logging.info(f"    -> Response: {search_res}")
+
+        try:
+            # The result is a string like "['file1.txt', 'file2.txt']"
+            # We need to parse it into a Python list of strings.
+            # A simple eval is risky, but we trust the app for this auto-client.
+            # A safer method would use ast.literal_eval.
+            import ast
+
+            available_files = ast.literal_eval(search_res)
+            if isinstance(available_files, list) and available_files:
+                file_to_download = random.choice(available_files)
+                logging.info(
+                    f"  [DOWNLOAD] Downloading random file: {file_to_download}"
+                )
+                download_res = make_request(
+                    "/download", filename=file_to_download
+                )
+                logging.info(f"    -> Response: {download_res}")
+            else:
+                logging.warning(
+                    f"    -> No files found or invalid format for {course_id}/{tag}"
+                )
+        except (ValueError, SyntaxError) as e:
+            logging.error(f"    -> Failed to parse search result: {e}")
+
+        time.sleep(2)  # Stagger requests
+
+    logging.info("[*] --- All predictable actions complete. ---")
 
 
 if __name__ == "__main__":
@@ -189,64 +235,28 @@ if __name__ == "__main__":
     signal.signal(signal.SIGINT, signal_handler)
     signal.signal(signal.SIGTERM, signal_handler)
 
-    # Parse Arguments
-    if len(sys.argv) == 5:
-        # Join Mode: python auto_client.py <bootstrap_ip> <bootstrap_port> <my_port> <location>
-        bootstrap_ip = sys.argv[1]
-        bootstrap_port = int(sys.argv[2])
-        server_port = int(sys.argv[3])
-        location = sys.argv[4]
-        bootstrap_info = (bootstrap_ip, bootstrap_port)
-    elif len(sys.argv) == 3:
-        # Create Mode: python auto_client.py <my_port> <location>
-        server_port = int(sys.argv[1])
-        location = sys.argv[2]
-        bootstrap_info = None
+    bootstrap_ip = os.getenv("BOOTSTRAP_IP")
+    bootstrap_port = os.getenv("BOOTSTRAP_PORT")
+    if bootstrap_ip and bootstrap_port:
+        bootstrap_info = (bootstrap_ip, int(bootstrap_port))
     else:
-        print("Usage:")
-        print("  Create: python auto_client.py <port> <location>")
-        print(
-            "  Join:   python auto_client.py <bootstrap_ip> <bootstrap_port> <port> <location>"
-        )
-        sys.exit(1)
+        bootstrap_info = None
 
     # Setup logging
-    setup_logging(server_port, public_ip, location)
+    setup_logging(app_port, public_ip, location)
 
     # Initial Connection
     join_network()
 
-    last_action_time = time.time()
-    last_churn_time = time.time()
+    sleep(15)  # Wait for network stabilization
 
-    # Timers
-    ACTION_INTERVAL = 10
-    CHURN_INTERVAL = 45  # Leave/Rejoin every 45 seconds
-    REJOIN_DELAY = 45  # Wait 45 seconds before rejoining
+    # Perform the predictable sequence of actions
+    perform_predictable_actions()
 
+    # Keep the client running to serve content
     logging.info(
-        f"[*] Auto-client started. Action every {ACTION_INTERVAL}s, Churn every {CHURN_INTERVAL}s."
+        "[*] Actions complete. Client is now idle and will remain connected to the network for the next two minutes."
     )
-
-    while True:
-        current_time = time.time()
-
-        # Handle Churn (Leave/Rejoin)
-        if current_time - last_churn_time > CHURN_INTERVAL:
-            leave_network()
-            sleep(REJOIN_DELAY)
-            join_network()
-            last_churn_time = time.time()
-            last_action_time = (
-                time.time()
-            )  # Reset action timer so we don't act immediately
-            continue
-
-        # Handle Random Actions
-        if is_connected and (
-            current_time - last_action_time > ACTION_INTERVAL
-        ):
-            perform_random_action()
-            last_action_time = time.time()
-
-        sleep(1)
+    time.sleep(120)
+    # exit client
+    sys.exit(67)

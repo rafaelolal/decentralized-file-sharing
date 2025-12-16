@@ -1,59 +1,59 @@
-import argparse
 import os
 import socket
-import sys
 import threading
 from pathlib import Path
 from time import time
 
 import requests
+from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
 from .adapter import ChordAdapter
 from .data_store import DataStore
+from .helpers import _require_env
 
-parser = argparse.ArgumentParser()
-parser.add_argument(
-    "--mode", choices=["local", "network"], help="Set the network mode"
-)
-parser.add_argument(
-    "--timeout", type=int, default=300, help="Set the app timeout in seconds"
-)
-args, _ = parser.parse_known_args()
+load_dotenv()
 
-timeout = args.timeout
-print(f"App configured to self-destruct in {timeout} seconds")
-threading.Timer(timeout, os.kill, args=[os.getpid(), 9]).start()
+APP_TIMEOUT_SECONDS = int(_require_env("APP_TIMEOUT_SECONDS"))
+CHORD_IP_MODE = _require_env("CHORD_IP_MODE")
+PUBLIC_IP_URL = _require_env("PUBLIC_IP_URL")
+STORAGE_DIR = _require_env("STORAGE_DIR")
+CHORD_PORT_OFFSET = int(_require_env("CHORD_PORT_OFFSET"))
 
-chord_ip = requests.get("https://api.ipify.org").text
-if args.mode == "local":
-    chord_ip = "127.0.0.1"
-elif args.mode == "network":
-    chord_ip = socket.gethostbyname(socket.gethostname())
+print(f"App configured to self-destruct in {APP_TIMEOUT_SECONDS} seconds")
+threading.Timer(APP_TIMEOUT_SECONDS, os.kill, args=[os.getpid(), 9]).start()
+
+# Prefer explicit IP if set; otherwise derive it from CHORD_IP_MODE
+chord_ip = os.getenv("CHORD_IP")
+if chord_ip is None or chord_ip == "":
+    if CHORD_IP_MODE == "local":
+        chord_ip = "127.0.0.1"
+    elif CHORD_IP_MODE == "public":
+        chord_ip = requests.get(PUBLIC_IP_URL).text
+    elif CHORD_IP_MODE in {"network", "hostname"}:
+        chord_ip = socket.gethostbyname(socket.gethostname())
+    else:
+        raise RuntimeError(
+            "Invalid CHORD_IP_MODE. Use one of: local, public, network, hostname"
+        )
 
 
 app = FastAPI()
 chord = None
 data_store = DataStore()
-server_port = None
+app_port = None
 
-
-# Configuration
-STORAGE_DIR = "storage"
 os.makedirs(STORAGE_DIR, exist_ok=True)
-
-# Other
-CHORD_PORT_OFFSET = 100
 
 
 @app.get("/create")
 def create_network(port: int):
     global chord
-    global server_port
+    global app_port
 
-    server_port = port
-    chord = ChordAdapter(chord_ip, server_port)
+    app_port = port
+    chord = ChordAdapter(chord_ip, app_port)
     result = chord.start()
     if result is None:
         raise HTTPException(
@@ -66,17 +66,17 @@ def create_network(port: int):
 @app.get("/join")
 def join_network(port: int, bootstrap_ip: str, bootstrap_port: int):
     global chord
-    global server_port
+    global app_port
 
-    server_port = port
-    chord = ChordAdapter(chord_ip, server_port)
+    app_port = port
+    chord = ChordAdapter(chord_ip, app_port)
     result = chord.start(bootstrap_ip, bootstrap_port)
     if result is None:
         raise HTTPException(
             status_code=500, detail="Failed to join Chord network"
         )
 
-    return f"Open Chord Node at {chord_ip}:{server_port} joined via {bootstrap_ip}:{bootstrap_port}"
+    return f"Open Chord Node at {chord_ip}:{app_port} joined via {bootstrap_ip}:{bootstrap_port}"
 
 
 @app.get("/upload")
@@ -110,17 +110,14 @@ def upload_file(file_path: str, course_id: str = None, tag: str = None):
         )
         storage_url_ip = storage_url_parts[0]
         storage_url_port = storage_url_parts[1]
-        storage_url_server_port = int(storage_url_port) - CHORD_PORT_OFFSET
+        storage_url_app_port = int(storage_url_port) - CHORD_PORT_OFFSET
 
-        if (
-            storage_url_ip == chord_ip
-            and server_port == storage_url_server_port
-        ):
+        if storage_url_ip == chord_ip and app_port == storage_url_app_port:
             with open(file_path, "rb") as f:
                 store_file(file=UploadFile(filename=replica_name, file=f))
 
         else:
-            remote_storage_url = f"{storage_url_ip}:{storage_url_server_port}"
+            remote_storage_url = f"{storage_url_ip}:{storage_url_app_port}"
             with open(file_path, "rb") as f:
                 response = requests.post(
                     f"http://{remote_storage_url}/store",
@@ -175,9 +172,9 @@ def download(filename: str):
     storage_url_parts = storage_url.replace("/", "").split(":")
     storage_url_ip = storage_url_parts[0]
     storage_url_port = storage_url_parts[1]
-    storage_url_server_port = int(storage_url_port) - CHORD_PORT_OFFSET
+    storage_url_app_port = int(storage_url_port) - CHORD_PORT_OFFSET
 
-    if storage_url_ip == chord_ip and server_port == storage_url_server_port:
+    if storage_url_ip == chord_ip and app_port == storage_url_app_port:
         file_path = data_store[filename]
         if not file_path or not Path(file_path).exists():
             raise HTTPException(status_code=404, detail="File not found")
@@ -196,7 +193,7 @@ def download(filename: str):
                 dest_file.write(source_file.read())
 
     else:
-        remote_storage_url = f"{storage_url_ip}:{storage_url_server_port}"
+        remote_storage_url = f"{storage_url_ip}:{storage_url_app_port}"
         response = requests.get(
             f"http://{remote_storage_url}/get_file", params={"name": filename}
         )
@@ -243,4 +240,5 @@ def search_file(course_id: str, tag: str):
             status_code=404, detail="No files found for the given key"
         )
 
-    return {"files": all_values}
+    all_values = all_values.strip("[]").split(", ")
+    return all_values

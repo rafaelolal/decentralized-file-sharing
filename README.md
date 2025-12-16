@@ -1,5 +1,3 @@
-TODO
-
 - Determine if a custom protocol needs to be implemented or if an existing one suffices
 - Audit current parameters to identify what is hard-coded vs. configurable
 - Define custom Chord parameters best suited for the project
@@ -31,8 +29,50 @@ Python: 3.8
 1. Create a Python virtual environment: `python3 -m venv .venv`
 2. Activate the venv: `source .venv/bin/activate`
 3. Install dependencies: `pip install -r requirements.txt`
+4. Create `.env`: `cp .env.example .env`
 4. Compile the Java bridge: `javac -d out -cp lib/openchord_1.0.5.jar src/Bridge.java`
-5. Run the client `python src/client.py`
+
+## Executing the Project
+
+1. Start the API app:
+
+	```bash
+	uvicorn src.app:app --host 0.0.0.0 --port 8123
+	```
+
+	(These values should match `UVICORN_HOST` / `APP_PORT` in `.env`.)
+
+2. Start the interactive client:
+
+	```bash
+	python3 src/client.py
+	```
+
+3. Optionally run the automated client:
+
+	```bash
+	python3 src/auto_client.py
+	```
+
+## Configuration (.env)
+
+This project is configured via environment variables loaded from a `.env` file.
+
+1. Create your local `.env` from the template:
+
+	```bash
+	cp .env.example .env
+	```
+
+2. Edit `.env` to match your setup (ports, timeouts, storage dir, etc.).
+
+Key variables:
+- `APP_PORT`: FastAPI app port.
+- `BOOTSTRAP_IP` / `BOOTSTRAP_PORT` (optional): if set, the client joins an existing ring; if unset, it creates a new ring.
+- `CHORD_PORT_OFFSET` / `BRIDGE_PORT_OFFSET`: port offsets for OpenChord and the Java bridge.
+- `STORAGE_DIR`: local storage directory.
+- `APP_TIMEOUT_SECONDS`: app self-destruct timeout.
+
 
 ### Compiling OpenChord
 

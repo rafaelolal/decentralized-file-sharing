@@ -1,11 +1,14 @@
 import os
-from typing import Any
+from typing import Any, Optional
+
+from .helpers import _require_env
 
 
 class DataStore:
-    def __init__(self, storage_dir: str = "storage"):
+    def __init__(self):
         self.store = {}
-        self.storage_dir = storage_dir
+        # dotenv should already be loaded
+        self.storage_dir = _require_env("STORAGE_DIR")
         self.initialize_storage()
 
     def initialize_storage(self):

@@ -179,7 +179,7 @@ def delete_repo_on_server(server):
 
 if len(sys.argv) != 2:
     print(
-        "Usage: python deploy.py <setup|update|start_clients|start_auto_clients|collect_logs>"
+        "Usage: python deploy.py <setup|update|start_clients|start_auto_clients|collect_logs|delete_repo>"
     )
     sys.exit(1)
 
@@ -200,9 +200,11 @@ with open("global_servers.json", "r") as f:
             t = threading.Thread(
                 target=collect_log_from_server, args=(server,)
             )
+        elif action == "delete_repo":
+            t = threading.Thread(target=delete_repo_on_server, args=(server,))
         else:
             print(
-                "Unknown action. Use 'setup', 'update', 'start_clients', 'start_auto_clients', or 'collect_logs'."
+                "Unknown action. Use 'setup', 'update', 'start_clients', 'start_auto_clients', 'collect_logs', or 'delete_repo'."
             )
             sys.exit(1)
 

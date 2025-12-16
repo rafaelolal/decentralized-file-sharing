@@ -1,25 +1,29 @@
 import atexit
+import os
 import signal
 import subprocess
 import sys
 from time import sleep
 
 import requests
+from dotenv import load_dotenv
 
-DEFAULT_PORT = 8123
-PORT_OFFSET = 100
-MIN_PORT = 8000
-# -2* because we need space for two other services beyond the API server itself
-MAX_PORT = 9000 - 2 * PORT_OFFSET
+from .helpers import _require_env
 
-server_process = None
-server_port = DEFAULT_PORT
+load_dotenv()
+
+MIN_PORT = int(_require_env("MIN_PORT"))
+MAX_PORT = int(_require_env("MAX_PORT"))
+UVICORN_HOST = _require_env("UVICORN_HOST")
+
+app_process = None
+app_port = int(_require_env("APP_PORT"))
 
 
-def start_app_server():
-    global server_port
+def start_app_app():
+    global app_port
 
-    if server_port < MIN_PORT or server_port > MAX_PORT:
+    if app_port < MIN_PORT or app_port > MAX_PORT:
         print(f"Port must be between {MIN_PORT} and {MAX_PORT}")
         sys.exit(1)
 
@@ -27,9 +31,9 @@ def start_app_server():
         "uvicorn",
         "src.app:app",
         "--host",
-        "0.0.0.0",
+        UVICORN_HOST,
         "--port",
-        str(server_port),
+        str(app_port),
     ]
 
     process = subprocess.Popen(cmd)
@@ -38,26 +42,26 @@ def start_app_server():
 
 
 def make_request(endpoint, **kwargs):
-    global server_port
+    global app_port
 
-    server_url = f"http://127.0.0.1:{server_port}{endpoint}"
-    resp = requests.get(server_url, params=kwargs)
+    app_url = f"http://127.0.0.1:{app_port}{endpoint}"
+    resp = requests.get(app_url, params=kwargs)
     return resp.text
 
 
 def cleanup():
-    global server_process
+    global app_process
 
-    if server_process is None:
+    if app_process is None:
         return
 
-    server_process.terminate()
+    app_process.terminate()
     try:
-        server_process.wait(timeout=3)
+        app_process.wait(timeout=3)
     except subprocess.TimeoutExpired:
-        server_process.kill()
+        app_process.kill()
     finally:
-        server_process = None
+        app_process = None
 
 
 def signal_handler(signum, frame):
@@ -70,25 +74,23 @@ if __name__ == "__main__":
     signal.signal(signal.SIGINT, signal_handler)
     signal.signal(signal.SIGTERM, signal_handler)
 
-    if len(sys.argv) == 4:
-        bootstrap_ip = sys.argv[1]
-        bootstrap_port = int(sys.argv[2])
-        server_port = int(sys.argv[3])
-        server_process = start_app_server()
+    bootstrap_ip = os.getenv("BOOTSTRAP_IP")
+    bootstrap_port = os.getenv("BOOTSTRAP_PORT")
+
+    app_process = start_app_app()
+    if bootstrap_ip and bootstrap_port:
         make_request(
             "/join",
+            port=app_port,
             bootstrap_ip=bootstrap_ip,
-            bootstrap_port=bootstrap_port,
+            bootstrap_port=int(bootstrap_port),
         )
-
-    if len(sys.argv) == 2:
-        server_port = int(sys.argv[1])
-        server_process = start_app_server()
-        make_request("/create", port=server_port)
+    else:
+        make_request("/create", port=app_port)
 
     print("Commands:")
-    print(f"create [port={server_port}]")
-    print(f"join <contact_ip> <contact_port> [port={server_port}]")
+    print(f"create [port={app_port}]")
+    print(f"join <contact_ip> <contact_port> [port={app_port}]")
     print("upload <file_path> [<course_id>] [<tag>]")
     print("search <course_id> <tag>")
     print("download <filename>")
@@ -100,40 +102,40 @@ if __name__ == "__main__":
             parts = do.split(" ")
 
             if parts[0] == "create":
-                # if server_process is not None:
-                #     print("Already created network on port", server_port)
+                # if app_process is not None:
+                #     print("Already created network on port", app_port)
                 #     continue
 
                 if len(parts) > 1:
-                    server_port = int(parts[1])
+                    app_port = int(parts[1])
 
-                if not server_process:
-                    server_process = start_app_server()
+                if not app_process:
+                    app_process = start_app_app()
 
                 print(
                     "Got back: ",
-                    make_request("/create", port=server_port),
+                    make_request("/create", port=app_port),
                 )
 
             if parts[0] == "join":
-                # if server_process is not None:
-                #     print("Already joined network on port", server_port)
+                # if app_process is not None:
+                #     print("Already joined network on port", app_port)
                 #     continue
 
                 if len(parts) > 3:
-                    server_port = int(parts[3])
+                    app_port = int(parts[3])
 
                 bootstrap_ip = parts[1]
                 bootstrap_port = int(parts[2])
 
-                if not server_process:
-                    server_process = start_app_server()
+                if not app_process:
+                    app_process = start_app_app()
 
                 print(
                     "Got back: ",
                     make_request(
                         "/join",
-                        port=server_port,
+                        port=app_port,
                         bootstrap_ip=bootstrap_ip,
                         bootstrap_port=bootstrap_port,
                     ),
