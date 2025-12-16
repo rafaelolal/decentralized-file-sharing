@@ -28,6 +28,7 @@ def _require_env(name: str) -> str:
 SAMPLE_FILES = [
     "sample_files/image.jpg",
     "sample_files/presentation.pptx",
+    "sample_files/readme.md",
     "sample_files/regular_pdf.pdf",
     "sample_files/text.txt",
     "sample_files/video.mp4",
