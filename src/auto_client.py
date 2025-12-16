@@ -78,9 +78,10 @@ def start_app(
         str(port),
     ]
 
-    process = subprocess.Popen(
-        cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
-    )
+    # process = subprocess.Popen(
+    # cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    # )
+    process = subprocess.Popen(cmd, stdout=sys.stdout, stderr=sys.stderr)
     logging.info(
         f"[*] Started app process on port {port} (PID: {process.pid})"
     )
