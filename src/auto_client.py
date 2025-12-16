@@ -12,7 +12,15 @@ from typing import Optional
 import requests
 from dotenv import load_dotenv
 
-from src.helpers import _require_env
+
+def _require_env(name: str) -> str:
+    value = os.getenv(name)
+    if value is None or value == "":
+        raise RuntimeError(
+            f"Missing required env var: {name} (set it in .env)"
+        )
+    return value
+
 
 # Sample data
 SAMPLE_FILES = [
