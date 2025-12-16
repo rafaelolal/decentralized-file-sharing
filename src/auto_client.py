@@ -13,6 +13,7 @@ import requests
 from dotenv import load_dotenv
 
 
+# from src.helpers import _require_env
 def _require_env(name: str) -> str:
     value = os.getenv(name)
     if value is None or value == "":
@@ -67,6 +68,8 @@ def start_app(
         raise SystemExit(f"APP_PORT must be between {min_port} and {max_port}")
 
     cmd = [
+        sys.executable,
+        "-m",
         "uvicorn",
         "src.app:app",
         "--host",
@@ -75,7 +78,6 @@ def start_app(
         str(port),
     ]
 
-    # Redirect output to devnull to keep console clean, or remove stdout/stderr args to see logs
     process = subprocess.Popen(
         cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
     )

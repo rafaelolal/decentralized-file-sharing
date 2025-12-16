@@ -8,7 +8,16 @@ from time import sleep
 import requests
 from dotenv import load_dotenv
 
-from src.helpers import _require_env
+
+# from src.helpers import _require_env
+def _require_env(name: str) -> str:
+    value = os.getenv(name)
+    if value is None or value == "":
+        raise RuntimeError(
+            f"Missing required env var: {name} (set it in .env)"
+        )
+    return value
+
 
 load_dotenv()
 
@@ -28,6 +37,8 @@ def start_app_app():
         sys.exit(1)
 
     cmd = [
+        sys.executable,
+        "-m",
         "uvicorn",
         "src.app:app",
         "--host",
