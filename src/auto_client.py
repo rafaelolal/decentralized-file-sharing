@@ -7,6 +7,7 @@ import signal
 import subprocess
 import sys
 import time
+from time import sleep
 from typing import Optional
 
 import requests
@@ -229,6 +230,11 @@ if __name__ == "__main__":
 
     process = start_app(app_port, host, min_port, max_port, log_file)
     join_or_create_network(app_port, bootstrap_ip, bootstrap_port)
+
+    print("my create value in auto client is ", CREATE)
+    if CREATE != "":
+        print("my waiting for 3 seconds on create node")
+        sleep(3)  # Wait a bit before starting actions
 
     perform_predictable_actions(app_port)
 
