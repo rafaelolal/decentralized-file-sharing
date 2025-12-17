@@ -31,7 +31,7 @@ main_machine_thread = threading.Thread(
 main_machine_thread.start()
 threads.append(main_machine_thread)
 
-wait_time = 60
+wait_time = 30
 main_machine_ip = main_machine["ip"]
 main_machine_app_port = app_port
 for idx, machine in enumerate(other_machines):

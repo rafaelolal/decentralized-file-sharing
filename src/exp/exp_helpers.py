@@ -47,7 +47,6 @@ def start_app_in_thread(app, app_port, log_level):
 
 
 def start_machine(
-    timeout,
     machine,
     file_name,
     *args,
@@ -59,9 +58,7 @@ def start_machine(
         f"python -u -m src.exp.{file_name} {' '.join(map(str, args))}",
     ]
     cmd = f'ssh -o StrictHostKeyChecking=no {ip} "{" && ".join(commands)}"'
-    result = subprocess.run(
-        cmd, capture_output=True, text=True, shell=True, timeout=timeout
-    )
+    result = subprocess.run(cmd, capture_output=True, text=True, shell=True)
     print(
         f"Starting machine: '{machine['ip']}' - '{file_name} {' '.join(map(str, args))}':",
     )

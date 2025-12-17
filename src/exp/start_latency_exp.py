@@ -10,7 +10,7 @@ print("my main machine:", main_machine)
 other_machines = machines[1:]
 
 app_port = 8123
-wait_time = 60
+wait_time = 30
 log_level = "warning"
 total_keys = 3
 
@@ -34,7 +34,7 @@ sleep(2)
 
 threads.append(main_machine_thread)
 
-wait_time = 60
+wait_time = 30
 main_machine_ip = main_machine["ip"]
 main_machine_app_port = app_port
 for idx, machine in enumerate(other_machines):
