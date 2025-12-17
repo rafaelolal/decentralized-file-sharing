@@ -1,6 +1,6 @@
 from time import sleep
 
-from src.adapter import ChordAdapter
+from adapter import ChordAdapter
 
 node = ChordAdapter("127.0.0.1", 50000)
 node.start()
@@ -17,9 +17,9 @@ node4.start("127.0.0.1", 50002)
 node5 = ChordAdapter("127.0.0.1", 50004)
 node5.start("127.0.0.1", 50003)
 
-print("my insert data", node.insert_data("test_key", "test_value"))
-print("my insert data 2", node.insert_data("test_key", "test_value_2"))
-print("my test_key retrieve", node2.retrieve_data("test_key"))
+print("my insert data", node.insert("test_key", "test_value"))
+print("my insert data 2", node.insert("test_key", "test_value_2"))
+print("my test_key retrieve", node2.retrieve("test_key"))
 
 print("my print entries node1", node._print_entries())
 print("my print entries node2", node2._print_entries())
@@ -48,18 +48,18 @@ print(node2.find_successor("test_key"))
 # print(node2.retrieve_data("test_key"))
 
 print("leaving node1")
-print(node.leave_network())
+print(node.leave())
 
 print("leaving node2")
-node2.leave_network()
+node2.leave()
 
 sleep(4)
 
 print("retrying leaveing node2")
-node2.leave_network()
+node2.leave()
 
 
-print(node3.retrieve_data("test_key"))
+print(node3.retrieve("test_key"))
 
 print(node3.find_successor("test_key"))
 

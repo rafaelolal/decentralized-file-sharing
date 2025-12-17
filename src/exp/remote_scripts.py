@@ -222,9 +222,27 @@ def delete_all_storage(server):
         )
 
 
+def kill_bridge_process(server):
+    # pkill -9 -f 'Bridge'
+    ip = server["ip"]
+    commands = [
+        f"ssh -o StrictHostKeyChecking=no {ip} 'pkill -9 -f Bridge'",
+    ]
+    for cmd in commands:
+        result = subprocess.run(
+            cmd, capture_output=True, text=True, shell=True
+        )
+        print(
+            f"Command: {cmd}: ",
+            result.stdout,
+            "\n\n",
+            result.stderr,
+        )
+
+
 if len(sys.argv) != 3:
     print(
-        "Usage: python deploy.py <setup|update|start_clients|start_auto_clients|collect_logs|delete_repo|send_env|delete_logs> <servers_file.json>"
+        "Usage: python deploy.py <setup|update|start_clients|start_auto_clients|collect_logs|delete_repo|send_env|delete_logs|kill_bridge> <servers_file.json>"
     )
     sys.exit(1)
 
@@ -257,9 +275,11 @@ with open(servers_file, "r") as f:
             t = threading.Thread(target=send_env_file, args=(server,))
         elif action == "delete_logs":
             t = threading.Thread(target=delete_all_logs, args=(server,))
+        elif action == "kill_bridge":
+            t = threading.Thread(target=kill_bridge_process, args=(server,))
         else:
             print(
-                "Unknown action. Use 'setup', 'update', 'start_clients', 'start_auto_clients', 'collect_logs', 'delete_repo', or 'send_env', 'delete_logs'."
+                "Unknown action. Use 'setup', 'update', 'start_clients', 'start_auto_clients', 'collect_logs', 'delete_repo', or 'send_env', 'delete_logs' or 'kill_bridge'."
             )
             sys.exit(1)
 

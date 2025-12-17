@@ -1,87 +1,85 @@
 import os
 import socket
-import threading
 from pathlib import Path
 from time import time
 
 import requests
-from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
 from src.helpers import _require_env
 
 from .adapter import ChordAdapter
-from .data_store import DataStore
 
-load_dotenv()
+# TODO: Should eventually use this if we ever polish the app more, that way
+# newly connected nodes automatically share files they already have and
+# so on... But those features are not implemented yet.
+# from .data_store import DataStore
 
-APP_TIMEOUT_SECONDS = int(_require_env("APP_TIMEOUT_SECONDS"))
+# Environment variables
 CHORD_IP_MODE = _require_env("CHORD_IP_MODE")
 STORAGE_DIR = _require_env("STORAGE_DIR")
 CHORD_PORT_OFFSET = int(_require_env("CHORD_PORT_OFFSET"))
 
-PUBLIC_IP_URL = "https://api.ipify.org"
-
-print(f"App configured to self-destruct in {APP_TIMEOUT_SECONDS} seconds")
-threading.Timer(APP_TIMEOUT_SECONDS, os.kill, args=[os.getpid(), 9]).start()
-
-chord_ip = None
-if chord_ip is None or chord_ip == "":
-    if CHORD_IP_MODE == "local":
-        chord_ip = "127.0.0.1"
-    elif CHORD_IP_MODE == "public":
-        chord_ip = requests.get(PUBLIC_IP_URL).text
-    elif CHORD_IP_MODE == "network":
-        chord_ip = socket.gethostbyname(socket.gethostname())
-    else:
-        raise RuntimeError(
-            "Invalid CHORD_IP_MODE. Use one of: local, public, network"
-        )
-
-
+# Global app state
 app = FastAPI()
 chord = None
-data_store = DataStore()
+# TODO: Use DataStore instead of simple dict
+local_files = {}
 app_port = None
 
-os.makedirs(STORAGE_DIR, exist_ok=True)
+if CHORD_IP_MODE == "local":
+    chord_ip = "127.0.0.1"
+elif CHORD_IP_MODE == "public":
+    chord_ip = requests.get("https://api.ipify.org").text
+elif CHORD_IP_MODE == "network":
+    chord_ip = socket.gethostbyname(socket.gethostname())
+else:
+    raise Exception(
+        "Invalid CHORD_IP_MODE. Use one of: local, public, network"
+    )
 
 
 @app.get("/create")
-def create_network(port: int):
+def create(port: int):
     global chord
     global app_port
 
     app_port = port
-    chord = ChordAdapter(chord_ip, app_port)
-    result = chord.start()
-    if result is None:
-        raise HTTPException(
-            status_code=500, detail="Failed to create Chord network"
+    chord = ChordAdapter(chord_ip, app_port, CHORD_PORT_OFFSET)
+    try:
+        _ = chord.start()
+    except Exception as e:
+        print(
+            f"Failed to create Chord network at '{chord_ip}:{chord.chord_port}'",
+            e,
         )
+        os._exit(1)
 
-    return f"Open Chord Node created at {chord_ip}:{chord.chord_port}"
+    return f"Chord network created at '{chord_ip}:{chord.chord_port}'"
 
 
 @app.get("/join")
-def join_network(port: int, bootstrap_ip: str, bootstrap_port: int):
+def join(port: int, bootstrap_ip: str, bootstrap_app_port: int):
     global chord
     global app_port
 
     app_port = port
-    chord = ChordAdapter(chord_ip, app_port)
-    result = chord.start(bootstrap_ip, bootstrap_port)
-    if result is None:
-        raise HTTPException(
-            status_code=500, detail="Failed to join Chord network"
+    chord = ChordAdapter(chord_ip, app_port, CHORD_PORT_OFFSET)
+    try:
+        _ = chord.start(bootstrap_ip, bootstrap_app_port)
+    except Exception as e:
+        print(
+            f"Failed to join Chord network at '{chord_ip}:{app_port}' via '{bootstrap_ip}:{bootstrap_app_port}'",
+            e,
         )
+        os._exit(1)
 
-    return f"Open Chord Node at {chord_ip}:{app_port} joined via {bootstrap_ip}:{bootstrap_port}"
+    return f"Chord node created at '{chord_ip}:{app_port}' joining network via '{bootstrap_ip}:{bootstrap_app_port}'"
 
 
 @app.get("/upload")
-def upload_file(file_path: str, course_id: str = None, tag: str = None):
+def upload(file_path: str, course_id: str = None, tag: str = None):
     global chord
 
     path_obj = Path(file_path)
@@ -93,17 +91,18 @@ def upload_file(file_path: str, course_id: str = None, tag: str = None):
         time_hash = int(time())
         replica_name = f"{meta_key}_{only_filename}_{time_hash}_replica_{i}{file_extension}"
 
-        result = chord.insert_data(meta_key, replica_name)
+        result = chord.insert(meta_key, replica_name)
         if result is None:
             raise HTTPException(
-                status_code=500, detail="Failed to insert data into DHT"
+                status_code=500,
+                detail=f"Failed to insert data into DHT with key '{meta_key}' and replica name '{replica_name}'",
             )
 
         storage_url = chord.find_successor(replica_name)
         if storage_url is None:
             raise HTTPException(
                 status_code=500,
-                detail="Failed to find node responsible for the file in DHT while uploading",
+                detail=f"Failed to find Chord node responsible for the file in DHT while uploading replica '{replica_name}'",
             )
 
         storage_url_parts = (
@@ -115,7 +114,7 @@ def upload_file(file_path: str, course_id: str = None, tag: str = None):
 
         if storage_url_ip == chord_ip and app_port == storage_url_app_port:
             with open(file_path, "rb") as f:
-                store_file(file=UploadFile(filename=replica_name, file=f))
+                store(file=UploadFile(filename=replica_name, file=f))
 
         else:
             remote_storage_url = f"{storage_url_ip}:{storage_url_app_port}"
@@ -127,16 +126,14 @@ def upload_file(file_path: str, course_id: str = None, tag: str = None):
                 if response.status_code != 200:
                     raise HTTPException(
                         status_code=500,
-                        detail=f"Failed to store file on remote node: {response.text}",
+                        detail=f"Failed to store file on remote Chord node:\n{response.json()}",
                     )
 
-    return (
-        f"File {only_filename} uploaded and indexed in DHT with key {meta_key}"
-    )
+    return f"File '{only_filename}' uploaded and indexed in DHT with key '{meta_key}'"
 
 
 @app.post("/store")
-def store_file(file: UploadFile = File(...)):
+def store(file: UploadFile = File(...)):
     """
     Stores the uploaded file in local storage and indexes it in the DHT.
     """
@@ -150,9 +147,9 @@ def store_file(file: UploadFile = File(...)):
         f.write(file.file.read())
 
     # Index file in DHT
-    data_store[file.filename] = str(file_location)
+    local_files[file.filename] = str(file_location)
 
-    return {"detail": f"File '{file.filename}' saved at '{file_location}'"}
+    return f"File '{file.filename}' saved at '{file_location}'"
 
 
 @app.get("/download")
@@ -168,7 +165,9 @@ def download(filename: str):
     storage_url = storage_url.replace("ocsocket://", "")
 
     if not storage_url:
-        raise HTTPException(status_code=404, detail="File not found in DHT")
+        raise HTTPException(
+            status_code=404, detail=f"Failed to find file '{filename}' in DHT"
+        )
 
     storage_url_parts = storage_url.replace("/", "").split(":")
     storage_url_ip = storage_url_parts[0]
@@ -176,9 +175,12 @@ def download(filename: str):
     storage_url_app_port = int(storage_url_port) - CHORD_PORT_OFFSET
 
     if storage_url_ip == chord_ip and app_port == storage_url_app_port:
-        file_path = data_store[filename]
+        file_path = local_files.get(filename)
         if not file_path or not Path(file_path).exists():
-            raise HTTPException(status_code=404, detail="File not found")
+            raise HTTPException(
+                status_code=404,
+                detail=f"Failed to find file locally with path '{file_path}'",
+            )
 
         filename = Path(filename)
         only_filename = filename.name
@@ -201,7 +203,7 @@ def download(filename: str):
         if response.status_code != 200:
             raise HTTPException(
                 status_code=404,
-                detail=f"File could not be retrieved from storage node: {response.text}",
+                detail=f"Failed to download file from remote Chord node with key '{filename}' and URL '{remote_storage_url}':\n{response.json()}",
             )
 
         filename = Path(filename)
@@ -216,30 +218,74 @@ def download(filename: str):
         with open(file_path, "wb") as f:
             f.write(response.content)
 
-    return {"detail": f"File '{filename}' downloaded successfully"}
+    return f"File '{filename}' downloaded successfully"
 
 
-# Helper endpoint to serve files
 @app.get("/get_file")
 def get_file(name: str):
-    print("my data store contents", data_store.store)
-    file_path = data_store[name]
+    file_path = local_files[name]
     if not file_path or not Path(file_path).exists():
-        raise HTTPException(status_code=404, detail="File not found")
+        raise HTTPException(
+            status_code=404,
+            detail=f"Failed to find file locally with path '{file_path}'",
+        )
 
     return FileResponse(path=file_path, filename=name)
 
 
 @app.get("/search")
-def search_file(course_id: str, tag: str):
+def search(course_id: str, tag: str):
     global chord
 
     meta_key = f"{course_id}_{tag}"
-    all_values = chord.retrieve_data(meta_key)
+    all_values = chord.retrieve(meta_key)
     if all_values is None or len(all_values) == 0:
         raise HTTPException(
-            status_code=404, detail="No files found for the given key"
+            status_code=404,
+            detail=f"Failed to find any entries in DHT for key '{meta_key}'",
         )
 
     all_values = all_values.strip("[]").split(", ")
     return all_values
+
+
+@app.get("/chord/{action}")
+def chord_action(action: str, key: str = None, value: str = None):
+    global chord
+
+    if action == "insert":
+        return chord.insert(key, value)
+    elif action == "retrieve":
+        return chord.retrieve(key)
+    elif action == "remove":
+        return chord.remove(key, value)
+    elif action == "leave":
+        return chord.leave()
+    elif action == "find_successor":
+        return chord.find_successor(key)
+
+    raise HTTPException(
+        status_code=400,
+        detail=f"Invalid Chord action '{action}'",
+    )
+
+
+@app.get("/debug/{action}")
+def debug_action(action: str):
+    global chord
+
+    if action == "entries":
+        return chord._print_entries()
+    elif action == "finger_table":
+        return chord._print_finger_table()
+    elif action == "successor_list":
+        return chord._print_successor_list()
+    elif action == "references":
+        return chord._print_references()
+    elif action == "predecessor":
+        return chord._print_predecessor()
+
+    raise HTTPException(
+        status_code=400,
+        detail=f"Invalid debug action '{action}'",
+    )
