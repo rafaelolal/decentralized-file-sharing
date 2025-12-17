@@ -72,7 +72,7 @@ try:
 
     print("Retrieval results:")
     for start, end in retrieval_times:
-        print(f"{start}\t{end}\t{end - start}", end="\t")
+        print(f"{start} {end} {end - start}", end=" ")
 
 finally:
     stop_app_in_thread(_server, _thread, 5)
