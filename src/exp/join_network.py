@@ -40,4 +40,5 @@ if status != 200:
     sys.exit(1)
 
 sleep(wait_time)
-_server.should_exit = True
+_server.force_exit = True
+_thread.join(timeout=1)

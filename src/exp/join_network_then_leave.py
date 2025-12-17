@@ -43,4 +43,5 @@ if random.random() < leave_probability:
     sys.exit(0)
 
 sleep(wait_time // 2)
-_server.should_exit = True
+_server.force_exit = True
+_thread.join(timeout=1)

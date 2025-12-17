@@ -76,4 +76,5 @@ for i in range(total_keys):
     except Exception as e:
         print(f"{time()}: Error during retrieve for {key}: {e}\n")
 
-_server.should_exit = True
+_server.force_exit = True
+_thread.join(timeout=1)

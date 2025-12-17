@@ -110,4 +110,5 @@ for course_id in valid_course_ids:
         else:
             print(f"{time()}: Successfully downloaded file '{chosen_file}'\n")
 
-_server.should_exit = True
+_server.force_exit = True
+_thread.join(timeout=1)
