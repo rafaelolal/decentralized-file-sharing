@@ -56,7 +56,7 @@ def start_machine(
     commands = [
         f"cd p4-final-victoria-rafael-project4",
         f"source .venv/bin/activate",
-        f"python -m src.exp.{file_name} {' '.join(map(str, args))}",
+        f"python -u -m src.exp.{file_name} {' '.join(map(str, args))}",
     ]
     cmd = f'ssh -o StrictHostKeyChecking=no {ip} "{" && ".join(commands)}"'
     result = subprocess.run(
