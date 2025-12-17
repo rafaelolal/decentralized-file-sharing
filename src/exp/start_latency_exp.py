@@ -18,6 +18,7 @@ threads = []
 main_machine_thread = threading.Thread(
     target=start_machine,
     args=(
+        wait_time,
         main_machine,
         "main_latency_exp",
         app_port,
@@ -40,6 +41,7 @@ for idx, machine in enumerate(other_machines):
     machine_thread = threading.Thread(
         target=start_machine,
         args=(
+            wait_time,
             machine,
             "join_network",
             app_port,
