@@ -241,6 +241,7 @@ def search(course_id: str, tag: str):
     meta_key = f"{course_id}_{tag}"
     # Note all_values is a json string like: '["file1", "file2", "file3"]' or '[]'
     all_values = chord.retrieve(meta_key)
+    print("my all values in search:", type(all_values), f'"{all_values}"')
     all_values = json.loads(all_values)
     if len(all_values) == 0:
         raise HTTPException(
