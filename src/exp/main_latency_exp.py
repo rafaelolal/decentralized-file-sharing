@@ -60,10 +60,8 @@ try:
             if status != 200:
                 print(f"{time()}: Failed to retrieve value for {key}: {body}")
             else:
-                if isinstance(body, dict):
-                    retrieved_value = body.get("value")
-                else:
-                    retrieved_value = body
+                retrieved_value = body
+                print("my retrieved value:", retrieved_value)
                 end_time = time()
                 retrieval_times.append((start_time, end_time))
 
