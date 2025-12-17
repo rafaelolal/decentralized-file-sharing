@@ -240,9 +240,27 @@ def kill_bridge_process(server):
         )
 
 
+def run_pip_install_requirements(server):
+    ip = server["ip"]
+    commands = [
+        f"ssh -o StrictHostKeyChecking=no {ip} 'cd p4-final-victoria-rafael-project4 && .venv/bin/pip install -r requirements.txt'",
+    ]
+
+    for cmd in commands:
+        result = subprocess.run(
+            cmd, capture_output=True, text=True, shell=True
+        )
+        print(
+            f"Command: {cmd}: ",
+            result.stdout,
+            "\n\n",
+            result.stderr,
+        )
+
+
 if len(sys.argv) != 3:
     print(
-        "Usage: python deploy.py <setup|update|start_clients|start_auto_clients|collect_logs|delete_repo|send_env|delete_logs|kill_bridge> <servers_file.json>"
+        "Usage: python deploy.py <setup|update|start_clients|start_auto_clients|collect_logs|delete_repo|send_env|delete_logs|kill_bridge|pip_install> <servers_file.json>"
     )
     sys.exit(1)
 
@@ -277,9 +295,13 @@ with open(servers_file, "r") as f:
             t = threading.Thread(target=delete_all_logs, args=(server,))
         elif action == "kill_bridge":
             t = threading.Thread(target=kill_bridge_process, args=(server,))
+        elif action == "pip_install":
+            t = threading.Thread(
+                target=run_pip_install_requirements, args=(server,)
+            )
         else:
             print(
-                "Unknown action. Use 'setup', 'update', 'start_clients', 'start_auto_clients', 'collect_logs', 'delete_repo', or 'send_env', 'delete_logs' or 'kill_bridge'."
+                "Unknown action. Use 'setup', 'update', 'start_clients', 'start_auto_clients', 'collect_logs', 'delete_repo', or 'send_env', 'delete_logs' or 'kill_bridge' or 'pip_install'."
             )
             sys.exit(1)
 

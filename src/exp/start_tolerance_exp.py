@@ -1,0 +1,56 @@
+import json
+import threading
+
+from src.exp.exp_helpers import get_machines_from_file, start_machine
+
+machines = get_machines_from_file("test_machines.json")
+main_machine = machines[0]
+print("my main machine:", main_machine)
+
+other_machines = machines[1:]
+
+app_port = 8123
+wait_time = 15
+log_level = "warning"
+total_files = 1000
+leave_probability = 0.5
+
+threads = []
+main_machine_thread = threading.Thread(
+    target=start_machine,
+    args=(
+        main_machine,
+        "main_tolerance_exp",
+        app_port,
+        wait_time,
+        log_level,
+        total_files,
+    ),
+)
+main_machine_thread.start()
+threads.append(main_machine_thread)
+
+wait_time = 60
+main_machine_ip = main_machine["ip"]
+main_machine_app_port = app_port
+for idx, machine in enumerate(other_machines):
+    machine_thread = threading.Thread(
+        target=start_machine,
+        args=(
+            machine,
+            "join_network_then_leave",
+            app_port,
+            main_machine_ip,
+            main_machine_app_port,
+            wait_time * 2,
+            log_level,
+            leave_probability,
+        ),
+    )
+    machine_thread.start()
+    threads.append(machine_thread)
+
+for thread in threads:
+    thread.join()
+
+print("Tolerance experiment completed.")
