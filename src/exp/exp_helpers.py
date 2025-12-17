@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -11,8 +12,8 @@ import uvicorn
 def get_public_ip():
     public_ip_response = requests.get("https://api.ipify.org")
     if public_ip_response.status_code != 200:
-        print("Failed to get public IP address", file=sys.stderr)
-        sys.exit(1)
+        print("Failed to get public IP address")
+        os._exit(1)
     return public_ip_response.text
 
 
@@ -70,3 +71,9 @@ def get_machines_from_file(machines_file):
     with open(machines_file, "r") as f:
         machines = json.load(f)
     return machines
+
+
+def stop_app_in_thread(server, thread, timeout):
+    server.should_exit = True
+    server.force_exit = True
+    thread.join(timeout=timeout)

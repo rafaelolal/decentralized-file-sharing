@@ -30,7 +30,7 @@ if status != 200:
     print(
         f"Failed to create Chord network at {public_ip}:{app_port}:\n{body}",
     )
-    sys.exit(1)
+    os._exit(1)
 
 # IMPORTANT! MUST WAIT FOR ALL OTHER NODES TO JOIN!!! BEFORE UPLOADING FILES
 sleep(wait_time)

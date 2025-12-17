@@ -8,6 +8,7 @@ from src.exp.exp_helpers import (
     get_public_ip,
     make_request,
     start_app_in_thread,
+    stop_app_in_thread,
 )
 from src.helpers import _require_env
 
@@ -26,55 +27,59 @@ total_keys = int(sys.argv[4])
 
 _server, _thread = start_app_in_thread(app, app_port, log_level)
 
-status, body = make_request(app_port, "/create", port=app_port)
-if status != 200:
-    sys.exit(1)
+try:
+    status, body = make_request(app_port, "/create", port=app_port)
+    if status != 200:
+        os._exit(1)
 
-sleep(wait_time // 3)
+    sleep(wait_time // 3)
 
-for i in range(total_keys):
-    key = f"key_{i}"
-    value = f"value_{i}"
+    for i in range(total_keys):
+        key = f"key_{i}"
+        value = f"value_{i}"
 
-    try:
-        print(f"{time()}: Inserting ({key}, {value})\n")
-        status, body = make_request(
-            app_port, "/chord/insert", key=key, value=value
-        )
-        if status != 200:
-            print(f"{time()}: Failed to insert ({key}, {value}): {body}\n")
-        else:
-            print(f"{time()}: Inserted ({key}, {value})\n")
-
-    except Exception as e:
-        print(f"{time()}: Error during insert for {key}: {e}\n")
-
-sleep(wait_time // 3)
-
-for i in range(total_keys):
-    key = f"key_{i}"
-
-    try:
-        status, body = make_request(app_port, "/chord/find_successor", key=key)
-        if status != 200:
-            print(f"{time()}: Failed to find successor for {key}: {body}\n")
-        else:
-            successor_info = body
-            print(f"{time()}: Successor for {key}: {successor_info}\n")
-
-        print(f"{time()}: Retrieving value for {key}\n")
-        status, body = make_request(app_port, "/chord/retrieve", key=key)
-        if status != 200:
-            print(f"{time()}: Failed to retrieve value for {key}: {body}\n")
-        else:
-            if isinstance(body, dict):
-                retrieved_value = body.get("value")
+        try:
+            print(f"{time()}: Inserting ({key}, {value})")
+            status, body = make_request(
+                app_port, "/chord/insert", key=key, value=value
+            )
+            if status != 200:
+                print(f"{time()}: Failed to insert ({key}, {value}): {body}")
             else:
-                retrieved_value = body
-            print(f"{time()}: Retrieved for {key}: {retrieved_value}\n")
+                print(f"{time()}: Inserted ({key}, {value})")
 
-    except Exception as e:
-        print(f"{time()}: Error during retrieve for {key}: {e}\n")
+        except Exception as e:
+            print(f"{time()}: Error during insert for {key}: {e}")
 
-_server.force_exit = True
-_thread.join(timeout=1)
+    sleep(wait_time // 3)
+
+    for i in range(total_keys):
+        key = f"key_{i}"
+
+        try:
+            status, body = make_request(
+                app_port, "/chord/find_successor", key=key
+            )
+            if status != 200:
+                print(f"{time()}: Failed to find successor for {key}: {body}")
+            else:
+                successor_info = body
+                print(f"{time()}: Successor for {key}: {successor_info}")
+
+            print(f"{time()}: Retrieving value for {key}")
+            status, body = make_request(app_port, "/chord/retrieve", key=key)
+            if status != 200:
+                print(f"{time()}: Failed to retrieve value for {key}: {body}")
+            else:
+                if isinstance(body, dict):
+                    retrieved_value = body.get("value")
+                else:
+                    retrieved_value = body
+                print(f"{time()}: Retrieved for {key}: {retrieved_value}")
+
+        except Exception as e:
+            print(f"{time()}: Error during retrieve for {key}: {e}")
+
+finally:
+    stop_app_in_thread(_server, _thread, 5)
+    os._exit(0)

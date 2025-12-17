@@ -1,3 +1,4 @@
+import os
 import random
 import sys
 from time import sleep
@@ -35,12 +36,12 @@ payload = {
 
 status, body = make_request(app_port, "/join", **payload)
 if status != 200:
-    sys.exit(1)
+    os._exit(1)
 
 sleep(wait_time // 2)
 
 if random.random() < leave_probability:
-    sys.exit(0)
+    os._exit(0)
 
 sleep(wait_time // 2)
 _server.force_exit = True
