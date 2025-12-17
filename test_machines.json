@@ -4,7 +4,15 @@
         "location": "California"
     },
     {
+        "ip": "54.67.64.203",
+        "location": "California"
+    },
+    {
         "ip": "35.94.113.38",
+        "location": "Oregon"
+    },
+    {
+        "ip": "54.185.198.251",
         "location": "Oregon"
     },
     {
@@ -12,7 +20,15 @@
         "location": "Canada (Calgary)"
     },
     {
+        "ip": "40.177.64.108",
+        "location": "Canada (Calgary)"
+    },
+    {
         "ip": "78.12.246.123",
+        "location": "Mexico"
+    },
+    {
+        "ip": "78.13.53.95",
         "location": "Mexico"
     },
     {
@@ -20,7 +36,15 @@
         "location": "Ohio"
     },
     {
+        "ip": "18.222.158.47",
+        "location": "Ohio"
+    },
+    {
         "ip": "54.205.35.150",
+        "location": "Virginia"
+    },
+    {
+        "ip": "54.226.158.73",
         "location": "Virginia"
     },
     {
@@ -28,27 +52,87 @@
         "location": "Canada (Central)"
     },
     {
-        "ip": "18.228.199.61",
-        "location": "Sao Paulo"
+        "ip": "3.96.155.48",
+        "location": "Canada (Central)"
     },
     {
         "ip": "18.202.35.151",
         "location": "Ireland"
     },
     {
-        "ip": "51.92.61.215",
-        "location": "Spain"
+        "ip": "54.216.140.13",
+        "location": "Ireland"
+    },
+    {
+        "ip": "35.72.34.224",
+        "location": "Tokyo"
+    },
+    {
+        "ip": "43.206.93.48",
+        "location": "Tokyo"
     },
     {
         "ip": "3.8.200.149",
         "location": "London"
     },
     {
+        "ip": "13.40.143.174",
+        "location": "London"
+    },
+    {
+        "ip": "13.53.200.129",
+        "location": "Stockholm"
+    },
+    {
+        "ip": "13.60.227.179",
+        "location": "Stockholm"
+    },
+    {
         "ip": "51.45.6.210",
         "location": "Paris"
     },
     {
+        "ip": "15.188.53.94",
+        "location": "Paris"
+    },
+    {
+        "ip": "13.208.248.99",
+        "location": "Osaka"
+    },
+    {
+        "ip": "56.155.140.41",
+        "location": "Osaka"
+    },
+    {
+        "ip": "35.159.30.5",
+        "location": "Frankfurt"
+    },
+    {
+        "ip": "3.71.90.78",
+        "location": "Frankfurt"
+    },
+    {
+        "ip": "51.92.61.215",
+        "location": "Spain"
+    },
+    {
+        "ip": "51.92.88.18",
+        "location": "Spain"
+    },
+    {
+        "ip": "3.38.201.47",
+        "location": "Seoul"
+    },
+    {
+        "ip": "3.34.41.31",
+        "location": "Seoul"
+    },
+    {
         "ip": "51.96.139.83",
+        "location": "Zurich"
+    },
+    {
+        "ip": "16.62.233.163",
         "location": "Zurich"
     },
     {
@@ -56,83 +140,63 @@
         "location": "Milan"
     },
     {
-        "ip": "35.159.30.5",
-        "location": "Frankfurt"
+        "ip": "15.161.241.238",
+        "location": "Milan"
     },
     {
-        "ip": "13.53.200.129",
-        "location": "Stockholm"
+        "ip": "18.228.199.61",
+        "location": "Sao Paulo"
     },
     {
-        "ip": "16.28.28.111",
-        "location": "Cape Town"
-    },
-    {
-        "ip": "51.16.152.59",
-        "location": "Tel Aviv"
-    },
-    {
-        "ip": "157.175.47.64",
-        "location": "Bahrain"
-    },
-    {
-        "ip": "51.112.145.242",
-        "location": "UAE"
-    },
-    {
-        "ip": "3.110.176.219",
-        "location": "Mumbai"
-    },
-    {
-        "ip": "18.60.45.253",
-        "location": "Hyderabad"
-    },
-    {
-        "ip": "43.209.178.31",
-        "location": "Thailand"
-    },
-    {
-        "ip": "43.216.125.191",
-        "location": "Malaysia"
-    },
-    {
-        "ip": "3.1.24.159",
-        "location": "Singapore"
-    },
-    {
-        "ip": "108.137.97.235",
-        "location": "Jakarta"
-    },
-    {
-        "ip": "18.167.36.13",
-        "location": "Hong Kong"
+        "ip": "56.124.108.117",
+        "location": "Sao Paulo"
     },
     {
         "ip": "43.212.249.10",
         "location": "Taipei"
     },
     {
-        "ip": "3.38.201.47",
-        "location": "Seoul"
+        "ip": "43.212.6.235",
+        "location": "Taipei"
     },
     {
-        "ip": "13.208.248.99",
-        "location": "Osaka"
+        "ip": "3.102.229.218",
+        "location": "New Zealand"
     },
     {
-        "ip": "35.72.34.224",
-        "location": "Tokyo"
+        "ip": "3.103.17.124",
+        "location": "New Zealand"
     },
     {
-        "ip": "16.50.236.94",
-        "location": "Melbourne"
+        "ip": "18.167.36.13",
+        "location": "Hong Kong"
+    },
+    {
+        "ip": "18.163.186.77",
+        "location": "Hong Kong"
+    },
+    {
+        "ip": "51.16.152.59",
+        "location": "Tel Aviv"
+    },
+    {
+        "ip": "51.17.154.141",
+        "location": "Tel Aviv"
     },
     {
         "ip": "3.25.230.49",
         "location": "Sydney"
     },
     {
-        "ip": "3.102.229.218",
-        "location": "New Zealand"
+        "ip": "52.63.227.53",
+        "location": "Sydney"
+    },
+    {
+        "ip": "16.50.236.94",
+        "location": "Melbourne"
+    },
+    {
+        "ip": "16.26.255.39",
+        "location": "Melbourne"
     }
 ]

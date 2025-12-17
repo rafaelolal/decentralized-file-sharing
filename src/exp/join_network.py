@@ -33,6 +33,7 @@ try:
         bootstrap_ip=bootstrap_ip,
         bootstrap_app_port=bootstrap_app_port,
     )
+
     if status != 200:
         print(
             f"Failed to join Chord network at {public_ip}:{app_port} via {bootstrap_ip}:{bootstrap_app_port}:\n{body}",

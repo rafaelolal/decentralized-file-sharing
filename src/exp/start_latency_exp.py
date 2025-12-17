@@ -10,7 +10,7 @@ print("my main machine:", main_machine)
 other_machines = machines[1:]
 
 app_port = 8123
-wait_time = 90
+wait_time = 120
 log_level = "warning"
 total_keys = 3
 
@@ -29,7 +29,7 @@ main_machine_thread = threading.Thread(
 main_machine_thread.start()
 
 # Give the main machine some time to start up before other machines join
-sleep(5)
+sleep(10)
 
 threads.append(main_machine_thread)
 
@@ -49,6 +49,8 @@ for idx, machine in enumerate(other_machines):
         ),
     )
     machine_thread.start()
+    # Stagger the starts a bit so the main node doesn't get blasted with joins
+    sleep(0.25)
     threads.append(machine_thread)
 
 for thread in threads:

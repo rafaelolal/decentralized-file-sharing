@@ -32,7 +32,7 @@ try:
     if status != 200:
         os._exit(1)
 
-    sleep(wait_time // 3)
+    sleep(wait_time // 2)
 
     for i in range(total_keys):
         key = f"key_{i}"
@@ -51,7 +51,7 @@ try:
         except Exception as e:
             print(f"{time()}: Error during insert for {key}: {e}")
 
-    sleep(wait_time // 3)
+    # sleep(wait_time // 3)
 
     for i in range(total_keys):
         key = f"key_{i}"
