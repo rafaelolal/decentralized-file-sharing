@@ -87,7 +87,7 @@ try:
 
             available_files = body
             print("my available files:", available_files)
-            if len(available_files) == 0:
+            if len(available_files) == 0 or available_files == [""]:
                 print(
                     f"{time()}: No files found for course_id={course_id} and tag={course_tag}\n"
                 )

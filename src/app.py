@@ -239,6 +239,7 @@ def search(course_id: str, tag: str):
 
     meta_key = f"{course_id}_{tag}"
     all_values = chord.retrieve(meta_key)
+    print("my all all values in search:", all_values)
     if all_values is None or len(all_values) == 0:
         raise HTTPException(
             status_code=404,
