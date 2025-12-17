@@ -262,8 +262,9 @@ def run_pip_install_requirements(server):
 def clear_ports(server):
     ip = server["ip"]
     commands = [
-        f"ssh -o StrictHostKeyChecking=no {ip} 'lsof -tiTCP:8223 -sTCP:LISTEN | xargs -r kill -9'",
-        f"ssh -o StrictHostKeyChecking=no {ip} 'lsof -tiTCP:8123 -sTCP:LISTEN | xargs -r kill -9'",
+        f"ssh -o StrictHostKeyChecking=no {ip} '(/usr/sbin/fuser -k 8223/tcp || /sbin/fuser -k 8223/tcp) || true'",
+        f"ssh -o StrictHostKeyChecking=no {ip} '(/usr/sbin/fuser -k 8123/tcp || /sbin/fuser -k 8123/tcp) || true'",
+        f"ssh -o StrictHostKeyChecking=no {ip} '(/usr/sbin/fuser -k 8323/tcp || /sbin/fuser -k 8023/tcp) || true'",
     ]
 
     for cmd in commands:

@@ -65,8 +65,24 @@ def start_machine(
     print(
         f"Starting machine: '{machine['ip']}' - '{file_name} {' '.join(map(str, args))}':",
     )
-    print("STDOUT:\n", result.stdout)
-    print("STDERR:\n", result.stderr)
+
+    try:
+        result = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            shell=True,
+            timeout=60,
+        )
+        print("STDOUT:\n", result.stdout)
+        print("STDERR:\n", result.stderr)
+
+    except subprocess.TimeoutExpired as e:
+        print("TIMEOUT reached.")
+        if e.stdout:
+            print("PARTIAL STDOUT:\n", e.stdout)
+        if e.stderr:
+            print("PARTIAL STDERR:\n", e.stderr)
 
 
 def get_machines_from_file(machines_file):
