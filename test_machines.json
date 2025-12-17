@@ -58,5 +58,81 @@
     {
         "ip": "51.92.61.215",
         "location": "Spain"
+    },
+    {
+        "ip": "3.38.201.47",
+        "location": "Seoul"
+    },
+    {
+        "ip": "51.96.139.83",
+        "location": "Zurich"
+    },
+    {
+        "ip": "15.160.118.198",
+        "location": "Milan"
+    },
+    {
+        "ip": "18.228.199.61",
+        "location": "Sao Paulo"
+    },
+    {
+        "ip": "43.212.249.10",
+        "location": "Taipei"
+    },
+    {
+        "ip": "3.102.229.218",
+        "location": "New Zealand"
+    },
+    {
+        "ip": "18.167.36.13",
+        "location": "Hong Kong"
+    },
+    {
+        "ip": "51.16.152.59",
+        "location": "Tel Aviv"
+    },
+    {
+        "ip": "3.25.230.49",
+        "location": "Sydney"
+    },
+    {
+        "ip": "16.50.236.94",
+        "location": "Melbourne"
+    },
+    {
+        "ip": "157.175.47.64",
+        "location": "Bahrain"
+    },
+    {
+        "ip": "43.209.178.31",
+        "location": "Thailand"
+    },
+    {
+        "ip": "51.112.145.242",
+        "location": "UAE"
+    },
+    {
+        "ip": "3.110.176.219",
+        "location": "Mumbai"
+    },
+    {
+        "ip": "18.60.45.253",
+        "location": "Hyderabad"
+    },
+    {
+        "ip": "3.1.24.159",
+        "location": "Singapore"
+    },
+    {
+        "ip": "43.216.125.191",
+        "location": "Malaysia"
+    },
+    {
+        "ip": "108.137.97.235",
+        "location": "Jakarta"
+    },
+    {
+        "ip": "16.28.28.111",
+        "location": "Cape Town"
     }
 ]
