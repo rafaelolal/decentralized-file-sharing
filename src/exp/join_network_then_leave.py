@@ -9,6 +9,7 @@ from src.exp.exp_helpers import (
     get_public_ip,
     make_request,
     start_app_in_thread,
+    stop_app_in_thread,
 )
 
 load_dotenv()
@@ -26,23 +27,24 @@ leave_probability = float(sys.argv[6])
 
 _server, _thread = start_app_in_thread(app, app_port, log_level)
 
-join_url = f"http://127.0.0.1:{app_port}/join"
+try:
+    status, body = make_request(
+        app_port,
+        "/join",
+        port=app_port,
+        bootstrap_ip=bootstrap_ip,
+        bootstrap_app_port=bootstrap_app_port,
+    )
+    if status != 200:
+        os._exit(1)
 
-payload = {
-    "port": app_port,
-    "bootstrap_ip": bootstrap_ip,
-    "bootstrap_app_port": bootstrap_app_port,
-}
+    sleep(wait_time // 2)
 
-status, body = make_request(app_port, "/join", **payload)
-if status != 200:
-    os._exit(1)
+    if random.random() < leave_probability:
+        os._exit(0)
 
-sleep(wait_time // 2)
+    sleep(wait_time // 2)
 
-if random.random() < leave_probability:
+finally:
+    stop_app_in_thread(_server, _thread, 5)
     os._exit(0)
-
-sleep(wait_time // 2)
-_server.force_exit = True
-_thread.join(timeout=1)

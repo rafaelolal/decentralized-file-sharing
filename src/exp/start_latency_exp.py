@@ -10,9 +10,9 @@ print("my main machine:", main_machine)
 other_machines = machines[1:]
 
 app_port = 8123
-wait_time = 120
+wait_time = 180
 log_level = "warning"
-total_keys = 3
+total_keys = 10
 
 threads = []
 main_machine_thread = threading.Thread(

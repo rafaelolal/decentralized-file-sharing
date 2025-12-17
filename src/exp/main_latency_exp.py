@@ -39,34 +39,23 @@ try:
         value = f"value_{i}"
 
         try:
-            print(f"{time()}: Inserting ({key}, {value})")
             status, body = make_request(
                 app_port, "/chord/insert", key=key, value=value
             )
             if status != 200:
                 print(f"{time()}: Failed to insert ({key}, {value}): {body}")
-            else:
-                print(f"{time()}: Inserted ({key}, {value})")
 
         except Exception as e:
             print(f"{time()}: Error during insert for {key}: {e}")
 
     # sleep(wait_time // 3)
 
+    retrieval_times = []
     for i in range(total_keys):
         key = f"key_{i}"
 
         try:
-            status, body = make_request(
-                app_port, "/chord/find_successor", key=key
-            )
-            if status != 200:
-                print(f"{time()}: Failed to find successor for {key}: {body}")
-            else:
-                successor_info = body
-                print(f"{time()}: Successor for {key}: {successor_info}")
-
-            print(f"{time()}: Retrieving value for {key}")
+            start_time = time()
             status, body = make_request(app_port, "/chord/retrieve", key=key)
             if status != 200:
                 print(f"{time()}: Failed to retrieve value for {key}: {body}")
@@ -75,10 +64,15 @@ try:
                     retrieved_value = body.get("value")
                 else:
                     retrieved_value = body
-                print(f"{time()}: Retrieved for {key}: {retrieved_value}")
+                end_time = time()
+                retrieval_times.append((start_time, end_time))
 
         except Exception as e:
             print(f"{time()}: Error during retrieve for {key}: {e}")
+
+    print("Retrieval results:")
+    for start, end in retrieval_times:
+        print(f"{start}\t{end}\t{end - start}", end="\t")
 
 finally:
     stop_app_in_thread(_server, _thread, 5)
