@@ -24,10 +24,6 @@ total_files = int(sys.argv[4])
 
 _server, _thread = start_app_in_thread(app, app_port, log_level)
 
-log_path = "logs/tolerance_exp.log"
-os.makedirs(os.path.dirname(log_path), exist_ok=True)
-log_file = open(log_path, "w")
-
 create_url = f"http://127.0.0.1:{app_port}/create"
 status, body = make_request(app_port, "/create", port=app_port)
 if status != 200:
@@ -85,20 +81,20 @@ for course_id in valid_course_ids:
             tag=course_tag,
         )
         if status != 200:
-            log_file.write(
+            print(
                 f"{time()}: Failed to search for files with course_id={course_id} and tag={course_tag}: {body}\n"
             )
             continue
 
         available_files = body if isinstance(body, list) else []
         if len(available_files) == 0:
-            log_file.write(
+            print(
                 f"{time()}: No files found for course_id={course_id} and tag={course_tag}\n"
             )
             continue
 
         chosen_file = random.choice(available_files)
-        log_file.write(
+        print(
             f"{time()}: Downloading file '{chosen_file}' with course_id={course_id} and tag={course_tag}\n"
         )
         status, body = make_request(
@@ -107,14 +103,11 @@ for course_id in valid_course_ids:
             filename=chosen_file,
         )
         if status != 200:
-            log_file.write(
+            print(
                 f"{time()}: Failed to download file '{chosen_file}': {body}\n"
             )
 
         else:
-            log_file.write(
-                f"{time()}: Successfully downloaded file '{chosen_file}'\n"
-            )
+            print(f"{time()}: Successfully downloaded file '{chosen_file}'\n")
 
-log_file.close()
 _server.should_exit = True
