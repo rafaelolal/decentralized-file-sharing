@@ -68,7 +68,7 @@ def start_machine(
             capture_output=True,
             text=True,
             shell=True,
-            timeout=180,
+            timeout=270,
         )
         print("STDOUT:\n", result.stdout)
         print("STDERR:\n", result.stderr)
