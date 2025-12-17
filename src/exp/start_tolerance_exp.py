@@ -1,19 +1,20 @@
+import sys
 import threading
 from time import sleep
 
 from src.exp.exp_helpers import get_machines_from_file, start_machine
 
-machines = get_machines_from_file("test_machines.json")
+machines = get_machines_from_file(sys.argv[2])
 main_machine = machines[0]
 print("my main machine:", main_machine)
 
 other_machines = machines[1:]
 
-app_port = 8123
-wait_time = 30
+app_port = int(sys.argv[1])
+wait_time = int(sys.argv[3])
 log_level = "warning"
 total_files = 10
-leave_probability = 0
+leave_probability = float(sys.argv[4])
 
 threads = []
 main_machine_thread = threading.Thread(

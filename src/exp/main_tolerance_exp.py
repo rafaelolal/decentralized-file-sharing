@@ -111,8 +111,9 @@ try:
             successful_downloads += 1
 
     print("Tolerance Experiment Results:")
-    print(f"Total files attempted to download: '{total_files}'")
-    print(f"Successful downloads: '{successful_downloads}'")
+    print(
+        f"{total_files} {successful_downloads} {successful_downloads / total_files}"
+    )
 
 finally:
     stop_app_in_thread(_server, _thread, 5)

@@ -224,7 +224,7 @@ def download(filename: str):
 
 @app.get("/get_file")
 def get_file(name: str):
-    file_path = local_files[name]
+    file_path = local_files.get(name)
     if not file_path or not Path(file_path).exists():
         raise HTTPException(
             status_code=404,

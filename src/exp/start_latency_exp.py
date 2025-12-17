@@ -1,16 +1,17 @@
+import sys
 import threading
 from time import sleep
 
 from src.exp.exp_helpers import get_machines_from_file, start_machine
 
-machines = get_machines_from_file("test_machines.json")
+machines = get_machines_from_file(sys.argv[2])
 main_machine = machines[0]
 print("my main machine:", main_machine)
 
 other_machines = machines[1:]
 
-app_port = 8123
-wait_time = 270
+app_port = int(sys.argv[1])
+wait_time = int(sys.argv[3])
 log_level = "warning"
 total_keys = 10
 
@@ -52,7 +53,7 @@ for idx, machine in enumerate(other_machines):
     threads.append(machine_thread)
 
     # Stagger the starts a bit so the main node doesn't get blasted with joins
-    sleep(0.25)
+    sleep(0.5)
 
 for thread in threads:
     thread.join()
