@@ -10,7 +10,7 @@ print("my main machine:", main_machine)
 other_machines = machines[1:]
 
 app_port = 8123
-wait_time = 90
+wait_time = 30
 log_level = "warning"
 total_files = 10
 leave_probability = 0
