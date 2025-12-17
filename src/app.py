@@ -155,6 +155,7 @@ def store(file: UploadFile = File(...)):
 @app.get("/download")
 def download(filename: str):
     global chord
+    print("my file name in download", filename)
     storage_url = chord.find_successor(filename)
     if storage_url is None:
         raise HTTPException(

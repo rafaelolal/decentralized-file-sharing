@@ -49,9 +49,10 @@ for idx, machine in enumerate(other_machines):
         ),
     )
     machine_thread.start()
+    threads.append(machine_thread)
+
     # Stagger the starts a bit so the main node doesn't get blasted with joins
     sleep(0.25)
-    threads.append(machine_thread)
 
 for thread in threads:
     thread.join()
