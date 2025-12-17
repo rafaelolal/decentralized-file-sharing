@@ -18,5 +18,45 @@
     {
         "ip": "3.144.239.184",
         "location": "Ohio"
+    },
+    {
+        "ip": "54.205.35.150",
+        "location": "Virginia"
+    },
+    {
+        "ip": "15.223.217.3",
+        "location": "Canada (Central)"
+    },
+    {
+        "ip": "18.202.35.151",
+        "location": "Ireland"
+    },
+    {
+        "ip": "35.72.34.224",
+        "location": "Tokyo"
+    },
+    {
+        "ip": "3.8.200.149",
+        "location": "London"
+    },
+    {
+        "ip": "13.53.200.129",
+        "location": "Stockholm"
+    },
+    {
+        "ip": "51.45.6.210",
+        "location": "Paris"
+    },
+    {
+        "ip": "13.208.248.99",
+        "location": "Osaka"
+    },
+    {
+        "ip": "35.159.30.5",
+        "location": "Frankfurt"
+    },
+    {
+        "ip": "51.92.61.215",
+        "location": "Spain"
     }
 ]

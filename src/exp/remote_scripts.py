@@ -259,6 +259,25 @@ def run_pip_install_requirements(server):
         )
 
 
+def clear_ports(server):
+    ip = server["ip"]
+    commands = [
+        f"ssh -o StrictHostKeyChecking=no {ip} 'lsof -tiTCP:8223 -sTCP:LISTEN | xargs -r kill -9'",
+        f"ssh -o StrictHostKeyChecking=no {ip} 'lsof -tiTCP:8123 -sTCP:LISTEN | xargs -r kill -9'",
+    ]
+
+    for cmd in commands:
+        result = subprocess.run(
+            cmd, capture_output=True, text=True, shell=True
+        )
+        print(
+            f"Command: {cmd}: ",
+            result.stdout,
+            "\n\n",
+            result.stderr,
+        )
+
+
 if len(sys.argv) != 3:
     print(
         "Usage: python deploy.py <setup|update|start_clients|start_auto_clients|collect_logs|delete_repo|send_env|delete_logs|kill_bridge|pip_install> <servers_file.json>"
@@ -302,6 +321,8 @@ with open(servers_file, "r") as f:
             )
         elif action == "delete_storage":
             t = threading.Thread(target=delete_all_storage, args=(server,))
+        elif action == "clear_ports":
+            t = threading.Thread(target=clear_ports, args=(server,))
         else:
             print(
                 "Unknown action. Use 'setup', 'update', 'start_clients', 'start_auto_clients', 'collect_logs', 'delete_repo', or 'send_env', 'delete_logs' or 'kill_bridge' or 'pip_install'."
