@@ -171,7 +171,8 @@ def delete_repo_on_server(server):
 def send_env_file(server):
     ip = server["ip"]
     commands = [
-        f"scp -o StrictHostKeyChecking=no .env.remote {ip}:~/p4-final-victoria-rafael-project4/.env",
+        f"scp -o StrictHostKeyChecking=no .env_exp_example {ip}:~/p4-final-victoria-rafael-project4/src/exp/.env",
+        f"scp -o StrictHostKeyChecking=no .env_demo_example {ip}:~/p4-final-victoria-rafael-project4/src/demo/.env",
     ]
 
     for cmd in commands:

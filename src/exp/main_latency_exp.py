@@ -9,8 +9,11 @@ from src.exp.exp_helpers import (
     make_request,
     start_app_in_thread,
 )
+from src.helpers import _require_env
 
 load_dotenv()
+print("CURRENT_ENV:", _require_env("CURRENT_ENV"))
+
 
 from src.app import app
 

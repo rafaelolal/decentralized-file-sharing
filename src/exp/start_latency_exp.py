@@ -1,4 +1,5 @@
 import threading
+from time import sleep
 
 from src.exp.exp_helpers import get_machines_from_file, start_machine
 
@@ -26,6 +27,10 @@ main_machine_thread = threading.Thread(
     ),
 )
 main_machine_thread.start()
+
+# Give the main machine some time to start up before other machines join
+sleep(2)
+
 threads.append(main_machine_thread)
 
 wait_time = 60
@@ -40,7 +45,7 @@ for idx, machine in enumerate(other_machines):
             app_port,
             main_machine_ip,
             main_machine_app_port,
-            wait_time * 2,
+            wait_time,
             log_level,
         ),
     )

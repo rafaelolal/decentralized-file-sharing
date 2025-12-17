@@ -2,6 +2,7 @@ import json
 import subprocess
 import sys
 import threading
+from time import sleep
 
 import requests
 import uvicorn
@@ -38,6 +39,10 @@ def start_app_in_thread(app, app_port, log_level):
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
+
+    # Give the app some time to start
+    sleep(2)
+
     return thread
 
 
