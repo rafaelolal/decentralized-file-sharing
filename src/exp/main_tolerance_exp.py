@@ -85,7 +85,8 @@ try:
                 )
                 continue
 
-            available_files = body if isinstance(body, list) else []
+            available_files = body
+            print("my available files:", available_files)
             if len(available_files) == 0:
                 print(
                     f"{time()}: No files found for course_id={course_id} and tag={course_tag}\n"
@@ -93,6 +94,7 @@ try:
                 continue
 
             chosen_file = random.choice(available_files)
+            print("my chosen file:", chosen_file)
             print(
                 f"{time()}: Downloading file '{chosen_file}' with course_id={course_id} and tag={course_tag}\n"
             )
