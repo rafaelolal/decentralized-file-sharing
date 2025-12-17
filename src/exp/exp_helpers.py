@@ -35,7 +35,7 @@ def make_request(app_port, endpoint, **kwargs):
 
 def start_app_in_thread(app, app_port, log_level):
     config = uvicorn.Config(
-        app, host="0.0.0.0", port=app_port, log_level=log_level
+        app, host="0.0.0.0", port=app_port, log_level=log_level, lifespan="off"
     )
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run, daemon=True)

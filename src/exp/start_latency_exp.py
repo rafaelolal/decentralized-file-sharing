@@ -10,7 +10,7 @@ print("my main machine:", main_machine)
 other_machines = machines[1:]
 
 app_port = 8123
-wait_time = 30
+wait_time = 40
 log_level = "warning"
 total_keys = 3
 
@@ -29,7 +29,7 @@ main_machine_thread = threading.Thread(
 main_machine_thread.start()
 
 # Give the main machine some time to start up before other machines join
-sleep(2)
+sleep(5)
 
 threads.append(main_machine_thread)
 
