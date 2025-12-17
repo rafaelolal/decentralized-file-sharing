@@ -14,7 +14,7 @@ from .adapter import ChordAdapter
 # TODO: Should eventually use this if we ever polish the app more, that way
 # newly connected nodes automatically share files they already have and
 # so on... But those features are not implemented yet.
-# from .data_store import DataStore
+# from src.data_store import DataStore
 
 # Environment variables
 CHORD_IP_MODE = _require_env("CHORD_IP_MODE")

@@ -1,7 +1,7 @@
 import os
 
 
-def _require_env(name: str) -> str:
+def _require_env(name):
     value = os.getenv(name)
     current_env = os.environ.copy()
     if value is None or value == "":
