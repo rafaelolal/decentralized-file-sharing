@@ -18,7 +18,7 @@ def get_public_ip():
 
 def make_request(app_port, endpoint, **kwargs):
     url = f"http://127.0.0.1:{app_port}{endpoint}"
-    response = requests.get(url, params=kwargs)
+    response = requests.get(url, params=kwargs, timeout=3)
     if response.status_code != 200:
         return (
             response.status_code,
