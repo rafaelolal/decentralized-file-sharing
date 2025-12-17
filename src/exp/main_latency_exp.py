@@ -30,7 +30,7 @@ status, body = make_request(app_port, "/create", port=app_port)
 if status != 200:
     sys.exit(1)
 
-sleep(wait_time)
+sleep(wait_time // 3)
 
 for i in range(total_keys):
     key = f"key_{i}"
@@ -51,7 +51,7 @@ for i in range(total_keys):
     except Exception as e:
         log_file.write(f"{time()}: Error during insert for {key}: {e}\n")
 
-sleep(wait_time)
+sleep(wait_time // 3)
 
 for i in range(total_keys):
     key = f"key_{i}"

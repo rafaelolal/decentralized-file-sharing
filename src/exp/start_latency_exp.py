@@ -9,7 +9,7 @@ print("my main machine:", main_machine)
 other_machines = machines[1:]
 
 app_port = 8123
-wait_time = 15
+wait_time = 60
 log_level = "warning"
 total_keys = 1000
 
