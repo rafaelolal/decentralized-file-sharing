@@ -142,7 +142,7 @@ def store(file: UploadFile = File(...)):
 
     # TODO: allow more flexibility for STORAGE_DIR
     file_location = Path().cwd() / STORAGE_DIR / file.filename
-
+    file_location.parent.mkdir(parents=True, exist_ok=True)
     # Save file to disk
     with open(file_location, "wb") as f:
         f.write(file.file.read())
