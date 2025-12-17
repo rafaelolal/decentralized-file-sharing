@@ -32,7 +32,7 @@ main_machine_thread.start()
 threads.append(main_machine_thread)
 
 # Give the main machine some time to start up before other machines join
-sleep(10)
+sleep(6)
 
 main_machine_ip = main_machine["ip"]
 main_machine_app_port = app_port
@@ -54,7 +54,7 @@ for idx, machine in enumerate(other_machines):
     threads.append(machine_thread)
 
     # Stagger
-    sleep(0.25)
+    sleep(0.4)
 
 for thread in threads:
     thread.join()

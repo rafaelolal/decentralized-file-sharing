@@ -41,6 +41,7 @@ try:
     sleep(wait_time // 2)
 
     if random.random() < leave_probability:
+        stop_app_in_thread(_server, _thread, 5)
         os._exit(0)
 
     sleep(wait_time // 2)
