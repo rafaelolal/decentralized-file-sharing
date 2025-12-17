@@ -47,12 +47,14 @@ try:
         "c10",
     ]
     valid_course_tags = ["t1", "t2", "t3", "t4", "t5"]
+    used_meta_keys = set()
     for i in range(total_files):
         # create dummy files
         file_path = f"temp_file_{i}.txt"
         file_content = f"This is the content of file {i}."
         course_id = valid_course_ids[i % len(valid_course_ids)]
         course_tag = valid_course_tags[i % len(valid_course_tags)]
+        used_meta_keys.add((course_id, course_tag))
 
         with open(file_path, "w") as f:
             f.write(file_content)
@@ -71,47 +73,46 @@ try:
     # IMPORTANT!!!! MUST WAIT FOR SOME NODES TO LEAVE!!! BEFORE RETRIEVING FILES
     sleep(wait_time // 3)
 
-    for course_id in valid_course_ids:
-        for course_tag in valid_course_tags:
-            status, body = make_request(
-                app_port,
-                "/search",
-                course_id=course_id,
-                tag=course_tag,
-            )
-            if status != 200:
-                print(
-                    f"{time()}: Failed to search for files with course_id={course_id} and tag={course_tag}: {body}\n"
-                )
-                continue
-
-            available_files = body
-            print("my available files:", available_files)
-            if len(available_files) == 0 or available_files == [""]:
-                print(
-                    f"{time()}: No files found for course_id={course_id} and tag={course_tag}\n"
-                )
-                continue
-
-            chosen_file = random.choice(available_files)
-            print("my chosen file:", chosen_file)
+    all_replicas = set()
+    for course_id, course_tag in used_meta_keys:
+        status, body = make_request(
+            app_port,
+            "/search",
+            course_id=course_id,
+            tag=course_tag,
+        )
+        if status != 200:
             print(
-                f"{time()}: Downloading file '{chosen_file}' with course_id={course_id} and tag={course_tag}\n"
+                f"{time()}: Failed to search for files with course_id={course_id} and tag={course_tag}: {body}\n"
             )
-            status, body = make_request(
-                app_port,
-                "/download",
-                filename=chosen_file,
-            )
-            if status != 200:
-                print(
-                    f"{time()}: Failed to download file '{chosen_file}': {body}\n"
-                )
+            continue
 
-            else:
-                print(
-                    f"{time()}: Successfully downloaded file '{chosen_file}'\n"
-                )
+        available_files = body
+        for filename in available_files:
+            all_replicas.add(filename)
+
+    all_replicas = list(all_replicas)
+
+    successful_downloads = 0
+    for _ in range(total_files):
+        chosen_file = random.choice(all_replicas)
+        print(f"{time()}: Downloading file '{chosen_file}'\n")
+        status, body = make_request(
+            app_port,
+            "/download",
+            filename=chosen_file,
+        )
+        if status != 200:
+            print(
+                f"{time()}: Failed to download file '{chosen_file}': {body}\n"
+            )
+        else:
+            print(f"{time()}: Successfully downloaded file '{chosen_file}'\n")
+            successful_downloads += 1
+
+    print("Tolerance Experiment Results:")
+    print(f"Total files attempted to download: '{total_files}'")
+    print(f"Successful downloads: '{successful_downloads}'")
 
 finally:
     stop_app_in_thread(_server, _thread, 5)
