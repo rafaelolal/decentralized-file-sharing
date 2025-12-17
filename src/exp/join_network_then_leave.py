@@ -23,7 +23,7 @@ wait_time = int(sys.argv[4])
 log_level = sys.argv[5]
 leave_probability = float(sys.argv[6])
 
-_thread = start_app_in_thread(app, app_port, log_level)
+_server, _thread = start_app_in_thread(app, app_port, log_level)
 
 join_url = f"http://127.0.0.1:{app_port}/join"
 
@@ -43,3 +43,4 @@ if random.random() < leave_probability:
     sys.exit(0)
 
 sleep(wait_time // 2)
+_server.should_exit = True

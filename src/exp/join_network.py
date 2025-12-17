@@ -21,7 +21,7 @@ bootstrap_app_port = int(sys.argv[3])
 wait_time = int(sys.argv[4])
 log_level = sys.argv[5]
 
-_thread = start_app_in_thread(app, app_port, log_level)
+_server, _thread = start_app_in_thread(app, app_port, log_level)
 
 join_url = f"http://127.0.0.1:{app_port}/join"
 
@@ -40,3 +40,4 @@ if status != 200:
     sys.exit(1)
 
 sleep(wait_time)
+_server.should_exit = True

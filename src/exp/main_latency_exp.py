@@ -24,7 +24,7 @@ wait_time = int(sys.argv[2])
 log_level = sys.argv[3]
 total_keys = int(sys.argv[4])
 
-_thread = start_app_in_thread(app, app_port, log_level)
+_server, _thread = start_app_in_thread(app, app_port, log_level)
 
 log_path = "logs/latency_exp.log"
 log_file = open(log_path, "w")
@@ -90,3 +90,4 @@ for i in range(total_keys):
         log_file.write(f"{time()}: Error during retrieve for {key}: {e}\n")
 
 log_file.close()
+_server.should_exit = True

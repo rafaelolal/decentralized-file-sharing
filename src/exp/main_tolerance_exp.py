@@ -22,7 +22,7 @@ wait_time = int(sys.argv[2])
 log_level = sys.argv[3]
 total_files = int(sys.argv[4])
 
-_thread = start_app_in_thread(app, app_port, log_level)
+_server, _thread = start_app_in_thread(app, app_port, log_level)
 
 log_path = "logs/tolerance_exp.log"
 os.makedirs(os.path.dirname(log_path), exist_ok=True)
@@ -117,3 +117,4 @@ for course_id in valid_course_ids:
             )
 
 log_file.close()
+_server.should_exit = True

@@ -12,7 +12,7 @@ other_machines = machines[1:]
 app_port = 8123
 wait_time = 60
 log_level = "warning"
-total_keys = 1000
+total_keys = 3
 
 threads = []
 main_machine_thread = threading.Thread(

@@ -43,7 +43,7 @@ def start_app_in_thread(app, app_port, log_level):
     # Give the app some time to start
     sleep(2)
 
-    return thread
+    return server, thread
 
 
 def start_machine(

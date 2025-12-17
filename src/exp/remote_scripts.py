@@ -300,6 +300,8 @@ with open(servers_file, "r") as f:
             t = threading.Thread(
                 target=run_pip_install_requirements, args=(server,)
             )
+        elif action == "delete_storage":
+            t = threading.Thread(target=delete_all_storage, args=(server,))
         else:
             print(
                 "Unknown action. Use 'setup', 'update', 'start_clients', 'start_auto_clients', 'collect_logs', 'delete_repo', or 'send_env', 'delete_logs' or 'kill_bridge' or 'pip_install'."

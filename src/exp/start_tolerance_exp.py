@@ -12,7 +12,7 @@ other_machines = machines[1:]
 app_port = 8123
 wait_time = 15
 log_level = "warning"
-total_files = 1000
+total_files = 3
 leave_probability = 0.5
 
 threads = []
