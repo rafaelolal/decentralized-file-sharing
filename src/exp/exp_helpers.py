@@ -59,13 +59,9 @@ def start_machine(
         f"python -u -m src.exp.{file_name} {' '.join(map(str, args))}",
     ]
     cmd = f'ssh -o StrictHostKeyChecking=no {ip} "{" && ".join(commands)}"'
-    result = subprocess.run(
-        cmd, capture_output=True, text=True, shell=True, timeout=60
-    )
     print(
         f"Starting machine: '{machine['ip']}' - '{file_name} {' '.join(map(str, args))}':",
     )
-
     try:
         result = subprocess.run(
             cmd,

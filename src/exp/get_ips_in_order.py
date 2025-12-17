@@ -66,12 +66,9 @@ def get_n_ips(start_city, n):
         for obj in data:
             ip = obj["ip"]
             location = obj["location"]
-            print("checking ", city, location.replace(" ", "").lower())
             if city in location.replace(" ", "").lower():
-                print("  found ", ip)
                 # Check if we've already seen this IP
                 if ip in ips_seen:
-                    print("  already seen ", ip, len(ips_seen))
                     continue
 
                 ips_seen.add(ip)
