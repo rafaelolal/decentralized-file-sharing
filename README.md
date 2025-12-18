@@ -34,17 +34,18 @@ The system is organized into four layers:
 ---
 
 ## Source Code Structure
+```text
 src/
 ├── app.py                  # FastAPI server and application logic
 ├── adapter.py              # Python interface to Chord operations
-├── Bridge.java              # Java bridge into OpenChord
-├── data_store.py            # Local file storage abstraction
-├── helpers.py               # Shared utility functions
+├── Bridge.java             # Java bridge into OpenChord
+├── data_store.py           # Local file storage abstraction
+├── helpers.py              # Shared utility functions
 │
 ├── demo/
-│   └── client.py            # Interactive demo client
+│   └── client.py           # Interactive demo client
 │
-├── exp/                     # Experiment orchestration scripts
+├── exp/                    # Experiment orchestration scripts
 │   ├── exp_helpers.py
 │   ├── get_ips_in_order.py
 │   ├── join_network.py
@@ -55,25 +56,13 @@ src/
 │   ├── start_latency_exp.py
 │   └── start_tolerance_exp.py
 │
-├── test.py                  # Local testing utilities
-├── test_machines.json       # Test deployment configuration
-├── tm1.json                 # Remote machine configs
+├── test.py                 # Local testing utilities
+├── test_machines.json      # Test deployment configuration
+├── tm1.json                # Remote machine configuration
 ├── tm2.json
 ├── tm3.json
 └── tm4.json
-
-
-
-
-
-
-
-
-
-
-
-
-
+```
 
 
 
