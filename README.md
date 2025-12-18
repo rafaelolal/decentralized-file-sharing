@@ -63,9 +63,11 @@ lib/                        # Compiled OpenChord .jar
 out/                        # Compiled Java bridge classes
 │   ...
 │
+results/                    # Project presentation, final paper, video demo, experiment results, etc.
+│   ...
 ├── test.py                 # Local testing utilities
 ├── .env_demo_example       # .env required for demos
-├── .env_exp_example       # .env required for experiments
+├── .env_exp_example        # .env required for experiments
 ```
 
 ### Dev Setup
