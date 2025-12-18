@@ -33,20 +33,25 @@ class ChordAdapter:
             local_url = f"ocsocket://{self.ip}:{self.chord_port}/"
             bootstrap_url = f"ocsocket://{contact_ip}:{contact_chord_port}/"
             print(f"Joining Chord ring at {local_url} via {bootstrap_url}")
-            self._started = True
             return self._bridge.join(local_url, bootstrap_url)
 
         url = f"ocsocket://{self.ip}:{self.chord_port}/"
         print(f"Creating Chord ring on {url}")
-        self._started = True
         return str(self._bridge.create(url))
 
+    # All of the below basic chord operations can cause the following error when there is only one
+    # node on the network and the network has not be stabilized yet
+    # java.lang.NullPointerException: java.lang.NullPointerException: Cannot invoke "de.uniba.wiai.lspi.chord.service.impl.References.getSuccessor()" because "this.references" is null
     def insert(self, key, value):
-        self._bridge.insert(key, value)
-        return ""
+        try:
+            self._bridge.insert(key, value)
+        except Exception as e:
+            print("Error inserting key into Chord network:", e)
+            return None
+
+        return value
 
     def retrieve(self, key):
-        # TODO: this method throws an error if there is only one node on the network or if the destination node does not have a predecessor yet. This can happen when the chord network is not yet stabilized correctly.
         try:
             return str(self._bridge.retrieve(key))
         except Exception as e:
@@ -54,17 +59,27 @@ class ChordAdapter:
             return None
 
     def remove(self, key, value):
-        self._bridge.remove(key, value)
-        return ""
+        try:
+            self._bridge.remove(key, value)
+        except Exception as e:
+            print("Error removing key from Chord network:", e)
+            return None
+
+        return value
 
     def leave(self):
-        try:
-            return str(self._bridge.leave())
-        finally:
-            self._started = False
+        # Running this method always fails for some reason, the error is always a Java error from OpenChord
+        # which we did not debug.
+        # Also, although OpenChord has its robust leave and replication logic for managing network churn and what not,
+        # a lot of leave logic is required from our application side too, but that was never implemented
+        return str(self._bridge.leave())
 
     def find_successor(self, key):
-        return str(self._bridge.findSuccessor(key))
+        try:
+            return str(self._bridge.findSuccessor(key))
+        except Exception as e:
+            print("Error finding successor in Chord network:", e)
+            return None
 
     # Although the following methods are marked as private, they are in fact used externally for debugging and inspection purposes.
     # A production ready version of this prototype would likely not expose these methods at all despite them being made public by OpenChord
@@ -99,6 +114,8 @@ class ChordAdapter:
         # The below line of code throws a FileNotFound error for a file that likely verifiably exists in your machine
         # if your Python and Java JDK installations are in different architectures
         # This happened to me on a Mac where my Python installation was x86 while my JDK was ARM.
+        # Also, you can only have one JVM per process, so you cannot create two ChordAdapter instances in one process
+        # or you will get a "JVM is already started" error.
         try:
             jpype.startJVM(jpype.getDefaultJVMPath(), classpath=classpath)
             return jpype.JClass("Bridge")()
@@ -109,3 +126,23 @@ class ChordAdapter:
             # and because the code cannot continue if the Java bridge fails, it's best to just kill it
             # Raising the exception is not enough because the FastAPI webserver will gracefully ignore it.
             os._exit(1)
+
+
+# For debugging only
+if __name__ == "__main__":
+    import sys
+    from time import sleep
+
+    if sys.argv[1] == "one":
+        node = ChordAdapter("127.0.0.1", 8123, 100)
+        node.start()
+        sleep(3)
+        node.insert("hi", "hello1")
+        print(node.retrieve("hi"))
+
+    if sys.argv[1] == "two":
+        node = ChordAdapter("127.0.0.1", 8124, 100)
+        node.start("127.0.0.1", 8123)
+        sleep(5)
+        node.insert("hi", "hello3")
+        print(node.retrieve("hi"))

@@ -39,6 +39,8 @@ def main():
         _make_request(app_port, "/create", port=app_port)
 
     # Interactive command loop
+    # Note: this client does not implement a leave command because
+    # we did not implement any appropriate leave logic in our application for this prototype.
     print("Commands:")
     print("  upload <file_path> [<course_id>] [<tag>]")
     print("  search <course_id> <tag>")
@@ -135,7 +137,7 @@ def _start_app(app_port):
         app,
         host="0.0.0.0",
         port=int(app_port),
-        log_level="warning",
+        log_level="info",
     )
     server = uvicorn.Server(config)
 
