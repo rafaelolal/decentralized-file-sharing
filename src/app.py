@@ -1,4 +1,9 @@
-import json
+"""
+FastAPI application for interacting with a Chord distributed hash table using the ChordAdapter.
+
+This application provides endpoints to create and join a Chord network, as well as upload files to the network.
+"""
+
 import os
 import socket
 from pathlib import Path
@@ -29,6 +34,7 @@ chord = None
 local_files = {}
 app_port = None
 
+# Decide what IP to use for the OpenChord nodes
 if CHORD_IP_MODE == "local":
     chord_ip = "127.0.0.1"
 elif CHORD_IP_MODE == "public":
@@ -43,6 +49,8 @@ else:
 
 @app.get("/create")
 def create(port: int):
+    """Create a new Chord network node on the specified port."""
+
     global chord
     global app_port
 
@@ -62,6 +70,10 @@ def create(port: int):
 
 @app.get("/join")
 def join(port: int, bootstrap_ip: str, bootstrap_app_port: int):
+    """
+    Join an existing Chord network node using the specified bootstrap node.
+    """
+
     global chord
     global app_port
 
@@ -81,6 +93,14 @@ def join(port: int, bootstrap_ip: str, bootstrap_app_port: int):
 
 @app.get("/upload")
 def upload(file_path: str, course_id: str = None, tag: str = None):
+    """
+    Upload a file to the Chord network and index it in the DHT.
+
+    It will create three replicas of the file, insert them into the DHT with a key based on
+    the course ID and tag, and store the file either locally or on a remote Chord node
+    depending on the node responsible for the file.
+    """
+
     global chord
 
     path_obj = Path(file_path)
@@ -136,8 +156,14 @@ def upload(file_path: str, course_id: str = None, tag: str = None):
 @app.post("/store")
 def store(file: UploadFile = File(...)):
     """
-    Stores the uploaded file in local storage and indexes it in the DHT.
+    Stores the uploaded file in local storage and indexes it in the local_file dictionary
+
+    This endpoint is only used internally by the upload endpoint. After the node responsible for
+    a certain file replica is determined, upload sends that file to the respective node via this endpoint.
+    Then, this node will store the file in its local system and also update the local_files dictionary to
+    keep track of the file's path
     """
+
     global chord
 
     # TODO: allow more flexibility for STORAGE_DIR
@@ -155,6 +181,14 @@ def store(file: UploadFile = File(...)):
 
 @app.get("/download")
 def download(filename: str):
+    """
+    Downloads a file from the Chord network.
+
+    This works by first finding the Chord node responsible for the file using the DHT. If the file is stored on the local node,
+    it is read from local storage and saved to a download location. If the file is stored on a
+    remote node, it is fetched via an HTTP request to the remote node's `/get_file` endpoint and then saved locally.
+    """
+
     global chord
     storage_url = chord.find_successor(filename)
     if storage_url is None:
@@ -180,7 +214,7 @@ def download(filename: str):
         if not file_path or not Path(file_path).exists():
             raise HTTPException(
                 status_code=404,
-                detail=f"Failed to find file locally with path '{file_path}'",
+                detail=f"Failed to find file locally when downloading with name '{filename}' and path '{file_path}'",
             )
 
         filename = Path(filename)
@@ -224,11 +258,17 @@ def download(filename: str):
 
 @app.get("/get_file")
 def get_file(name: str):
+    """
+    Retrieves a file from the local storage of the node.
+
+    This endpoint is only used internally by the download endpoint.
+    """
+
     file_path = local_files.get(name)
     if not file_path or not Path(file_path).exists():
         raise HTTPException(
             status_code=404,
-            detail=f"Failed to find file locally with path '{file_path}'",
+            detail=f"Failed to find file locally when getting file with name '{name}' and path '{file_path}'",
         )
 
     return FileResponse(path=file_path, filename=name)
@@ -236,6 +276,15 @@ def get_file(name: str):
 
 @app.get("/search")
 def search(course_id: str, tag: str):
+    """
+    Searches the Chord network for files associated with a specific course ID and tag.
+
+    This is our implementation of querying the network for a specific file.
+    Chord cannot query for an exact file name. Thus all files must be associated with at
+    least a course and a specific tag. Then the user can query for this metadata, see all files
+    associated with it, and then choose the appropriate file themselves.
+    """
+
     global chord
 
     meta_key = f"{course_id}_{tag}"
@@ -250,6 +299,7 @@ def search(course_id: str, tag: str):
     return all_values
 
 
+# This endpoint provides direct access to Chord operations for debugging and testing purposes.
 @app.get("/chord/{action}")
 def chord_action(action: str, key: str = None, value: str = None):
     global chord
@@ -271,6 +321,7 @@ def chord_action(action: str, key: str = None, value: str = None):
     )
 
 
+# This endpoint provides metadata stored by OpenChord regarding a specific node. This is for debugging only.
 @app.get("/debug/{action}")
 def debug_action(action: str):
     global chord

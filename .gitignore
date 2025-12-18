@@ -5,3 +5,4 @@ __pycache__
 storage
 *.log
 *.env
+*.DS_Store

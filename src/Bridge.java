@@ -1,3 +1,19 @@
+/**
+ * The Bridge class provides a Java interface to interact with the OpenChord Chord implementation.
+ * 
+ * There is not much to this file. This was fully created by following the specification detailed in OpenChord's manual.
+ * All it does is initialize a Chord instance and provide methods to interact with it.
+ * 
+ * This Bridge is then executed by a JVM that is run within Python using jpype1. Then our Python code can directly interact with these methods.
+ * 
+ * This Bridge implements all of the public methods available in the ChordImpl interface. However, because our application
+ * needed some other lower level details, as specified in the README, the OpenChord source code was slightly
+ * edited to also make public other methods that were otherwise private. Namely, these methods are the HashFunction
+ * functionality, and the findSuccessor.
+ * 
+ * This file depends on a config that is available in the /config directory. The config available is the default one provided by OpenChord
+ */
+
 import java.io.Serializable;
 import java.util.Set;
 

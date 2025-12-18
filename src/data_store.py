@@ -1,3 +1,15 @@
+"""
+This class provides a simple dictionary interface that stores file names from the Chord DHT as keys and local file paths as values
+
+The relevance of this class is that it will be used by the FastAPI application to decide
+whether the current node is holding the wanted file locally.
+
+A custom dictionary implementation was preferred here because one feature of our application is that as
+nodes join and leave, they can automatically contribute local files that were previously uploaded/downloaded via the `_initialize_storage` method
+
+Note that the above feature was not implemented and thus this class is not used. Instead the FastAPI application actually just uses a normal dictionary.
+"""
+
 import os
 
 from src.helpers import _require_env
@@ -8,9 +20,9 @@ class DataStore:
         self.store = {}
         # dotenv should already be loaded by the client
         self.storage_dir = _require_env("STORAGE_DIR")
-        self.initialize_storage()
+        self._initialize_storage()
 
-    def initialize_storage(self):
+    def _initialize_storage(self):
         # Create storage directory if it doesn't exist
         # and load existing files
 
