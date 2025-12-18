@@ -1,26 +1,82 @@
-- Determine if a custom protocol needs to be implemented or if an existing one suffices
-- Audit current parameters to identify what is hard-coded vs. configurable
-- Define custom Chord parameters best suited for the project
-- **CRITICAL:** Implement file chunking for large files
-- Finalize logic for the storage and retrieval of large files
-- Implement "Wanted Files" lookup/retrieval
-- Analyze behavior when a node fails (fault tolerance)
-- Test system stability under high stress
-- Measure and log total bandwidth used
-- Document the reasoning behind the test setup
-- Write a guide on how to set up the tests
-- Thoroughly document the test files
-- Create an installable version of the application
-- Ensure there is an easy method to access/download the source code
-- Record a full demo of the project
-- Conduct a deep code review to fix "weird" logic and improve quality
-- Finish writing the readme
-- Implement a leave method that passes local files over the network
-- Create a client that is automatic and randomly takes actions
-- Create a way to retrieve logs and to interpret logs
-- Implement way to upload files from anywhere in the computer, if that doesnt already work
-- ALlow more choice on how to run the clients, localhost, localnetwork, public
-- Check if the client is running, if not, shut yourself down for the app and the bridge
+# A Chord-Based Peer-to-Peer System for Decentralized Academic File Sharing  
+**Victoria Figueroa & Rafael Almeida**  
+---
+
+This project implements an experimental **peer-to-peer file sharing system** built on top of the **Chord Distributed Hash Table (DHT)**.
+
+---
+
+## Architectural Overview
+
+The system is organized into four layers:
+
+### 1. Client Layer
+- Lightweight command-line clients written in Python.
+- Issue upload, download, and lookup requests.
+- Communicate only with a single peer via HTTP.
+
+### 2. Application Layer (FastAPI)
+- Implements all user-facing functionality.
+- Manages ring creation, node joining, file uploads, metadata insertion, and file retrieval.
+- Handles replication logic at the application layer.
+- Exposes REST endpoints for peer-to-peer communication.
+
+### 3. Adapter & Bridge Layer
+- The adapter provides a Python interface to Chord operations such as hashing, joining, and successor lookup.
+- The bridge is a Java component that interfaces directly with OpenChord.
+- This layer abstracts away OpenChord’s implementation details and isolates Chord-specific logic from the rest of the system.
+
+### 4. Chord Layer (OpenChord)
+- Implements consistent hashing, routing, stabilization, and finger-table maintenance.
+- Responsible for determining key ownership and routing lookup requests.
+- Treated as a black-box overlay with minor interface modifications.
+
+---
+
+## Source Code Structure
+src/
+├── app.py                  # FastAPI server and application logic
+├── adapter.py              # Python interface to Chord operations
+├── Bridge.java              # Java bridge into OpenChord
+├── data_store.py            # Local file storage abstraction
+├── helpers.py               # Shared utility functions
+│
+├── demo/
+│   └── client.py            # Interactive demo client
+│
+├── exp/                     # Experiment orchestration scripts
+│   ├── exp_helpers.py
+│   ├── get_ips_in_order.py
+│   ├── join_network.py
+│   ├── join_network_then_leave.py
+│   ├── main_latency_exp.py
+│   ├── main_tolerance_exp.py
+│   ├── remote_scripts.py
+│   ├── start_latency_exp.py
+│   └── start_tolerance_exp.py
+│
+├── test.py                  # Local testing utilities
+├── test_machines.json       # Test deployment configuration
+├── tm1.json                 # Remote machine configs
+├── tm2.json
+├── tm3.json
+└── tm4.json
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 ## Dev Setup
 
