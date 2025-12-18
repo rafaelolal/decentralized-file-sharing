@@ -81,7 +81,7 @@ Java: 17, 61
 4. Create `.env`:
 	* `cp .env_demo_example src/demo/.env`
 	* `cp .env_exp_example src/exp/.env` (although not usually running experiments locally, rather on remote machines)
-4. Compile the Java bridge: `javac -d out -cp lib/openchord_1.0.5.jar src/Bridge.java`
+4. Compile the Java bridge: `javac -d out -cp lib/openchord_1.0.5.jar src/Bridge.java` (not required as the `.class` files are already in `out`)
 
 ### Executing the Project
 
